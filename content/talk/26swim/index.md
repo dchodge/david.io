@@ -2,7 +2,7 @@
 title: Disentangling correlates of protection from exposure history in a Group A Streptococcus household cohort
 event: SWIM 2026
 event_url: http://swim-workshop.de/
-location: "Germany"
+location: "Karlsruhe, Germany"
 summary: A talk given at South-West German Infectious Disease Modeling Workshop.
 abstract: ""
 
