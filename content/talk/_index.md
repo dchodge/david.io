@@ -16,6 +16,8 @@ header:
 # kind: invited | talk | poster | seminar
 # page: folder name in content/talk/ (optional; adds a "Slides" link)
 timeline:
+  - { date: "2026-12", kind: talk, event: "South-West German Infectious Disease Modelling Workshop (SWIM)", page: 26swim }
+  - { date: "2026-12", kind: seminar, event: "WHO Collaborating Centre for Reference and Research on Influenza monthly meeting" }
   - { date: "2026-10", kind: invited, title: "Women and Child Health: Connecting the Threads of Global Health Research", event: "Charité Center for Global Health Community Day 2026" }
   - { date: "2026-10", kind: seminar, event: "Berlin Colloquium on Statistical Methods in Empirical Research" }
   - { date: "2026-07", kind: seminar, title: "A whirlwind tour of MCMC samplers and diagnostics", event: "CCGH-IDD monthly workshop" }
