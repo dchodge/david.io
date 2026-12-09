@@ -96,7 +96,7 @@ zoom = 15
 #   E.g. To load `/assets/css/custom.css`, set `plugins_css = ["custom"]`.
 #   E.g. To load `/assets/js/custom.js`, set `plugins_js = ["custom"]`.
 plugins_css = ["custom", "retro"]
-plugins_js  = []
+plugins_js  = ["snow"]
 
 ############################
 ## Advanced options       ##

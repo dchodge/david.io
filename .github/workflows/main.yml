@@ -5,6 +5,12 @@ on:
   # Runs on pushes targeting the default branch
   push:
     branches: ["main"]
+  # Daily rebuild so future-dated posts (e.g. the "12 Days of MCMC" series)
+  # go live on their date without a new commit. 06:15 UTC = 07:15 Berlin.
+  schedule:
+    - cron: "15 6 * * *"
+  # Allow a manual rebuild from the Actions tab
+  workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -55,8 +61,10 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # Same as `npm run build` but WITHOUT --buildFuture, so posts dated in
+      # the future stay hidden until the scheduled rebuild on/after their date.
       - name: Publish to GitHub Pages
-        run: npm run build
+        run: hugo --gc --minify --buildDrafts --buildExpired --forceSyncStatic
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

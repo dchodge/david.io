@@ -251,6 +251,15 @@ pre, .article-style pre {
   border: var(--px) solid var(--ink) !important;
   border-radius: 0 !important;
   box-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--ink);
+  background: var(--bg-alt) !important;
+  color: var(--text) !important;
+  padding: 0.9rem 1rem !important;
+}
+/* monochrome code blocks: override Chroma's inline colours */
+pre code, pre code span, .highlight code {
+  background: transparent !important;
+  color: var(--text) !important;
+  padding: 0;
 }
 .article-style img, .article-container figure img { border-radius: 0; }
 hr {

@@ -1,0 +1,20 @@
+{{/*
+  Interactive MCMC widget for the "12 Days of MCMC" series.
+
+  Usage in a post bundle:  {{< mcmc-widget src="widget.js" >}}
+
+  `src` is a JS file in the post's own folder. It is bundled with esbuild
+  (so it can `import` from assets/js/mcmc/), minified and fingerprinted.
+  The script mounts itself into every `.mcmc-widget` element on the page.
+*/}}
+{{- $src := .Get "src" | default "widget.js" -}}
+{{- $res := .Page.Resources.Get $src -}}
+{{- if not $res -}}
+  {{- errorf "mcmc-widget: %q not found in %s" $src .Page.File.Path -}}
+{{- end -}}
+{{- $target := printf "%s%s" .Page.RelPermalink (replace $src ".js" ".bundle.js") | strings.TrimPrefix "/" -}}
+{{- $js := $res | js.Build (dict "targetPath" $target "minify" hugo.IsProduction "format" "iife") | fingerprint -}}
+<div class="mcmc-widget" data-src="{{ $src }}">
+  <noscript>This interactive widget needs JavaScript.</noscript>
+</div>
+<script src="{{ $js.RelPermalink }}" defer></script>
