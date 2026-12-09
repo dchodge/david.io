@@ -1,7 +1,7 @@
 +++
 # Player Card widget: a compact stats bar that opens a full "profile" panel.
 # Update the numbers below when your CV changes.
-# Years since PhD, blog post count and project count are calculated automatically.
+# Blog post count and project count are calculated automatically.
 widget = "stats"
 headless = true
 active = true
