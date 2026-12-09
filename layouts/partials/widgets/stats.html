@@ -1,14 +1,12 @@
 {{/* Player Card widget: compact stats bar + full profile panel (native <dialog>). Data lives in content/home/stats.md */}}
 {{ $p := .page.Params }}
-{{ $years := sub now.Year (int $p.phd_year) }}
 {{ $posts := len (where site.RegularPages "Type" "post") }}
 {{ $projects := len (where site.RegularPages "Type" "project") }}
 {{ $pct := div (mul (float $p.first_author) 100) (float $p.papers) }}
 
 <div class="pc-bar">
-  <div class="pc-bar-label">Player stats</div>
+  <div class="pc-bar-label">Metrics</div>
   <div class="pc-tiles">
-    <div class="pc-tile"><span class="pc-num">{{ $years }}</span><span class="pc-cap">yrs since PhD</span></div>
     <div class="pc-tile"><span class="pc-num">{{ $p.papers }}</span><span class="pc-cap">papers</span></div>
     <div class="pc-tile"><span class="pc-num">{{ $p.citations }}</span><span class="pc-cap">citations</span></div>
     <div class="pc-tile"><span class="pc-num">{{ $p.h_index }}</span><span class="pc-cap">h-index</span></div>
@@ -23,7 +21,7 @@
     <header class="pc-plate">
       <div class="pc-name" id="pc-name">{{ $p.name }}</div>
       <div class="pc-sub">{{ $p.class }} · {{ $p.guild }}</div>
-      <div class="pc-sub">PhD {{ $p.phd_year }} · {{ $years }} years post-PhD</div>
+      <div class="pc-sub">PhD {{ $p.phd_year }}</div>
     </header>
 
     <div class="pc-headline">
