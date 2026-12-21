@@ -13,7 +13,15 @@
     <span class="mcmc-cal-title">🎄 12 Days of MCMC</span>
     <span class="mcmc-cal-sub">coming soon · first door opens {{ $start.Format "2 January" }}</span>
   </div>
-  <p class="mcmc-teaser-blurb">Twelve MCMC samplers, one a day from Christmas Day to 5 January, each explained with Santa, a 1978 flu outbreak and a simulation you can drive yourself. Which sampler is behind each door stays a surprise until the morning it opens.</p>
+  <div class="mcmc-teaser-top">
+    <div>
+      <p class="mcmc-teaser-blurb">Twelve MCMC samplers, one a day from Christmas Day to 5 January, each explained with Santa, a 1978 flu outbreak and a simulation you can drive yourself. Which sampler is behind each door stays a surprise until the morning it opens.</p>
+      <p class="mcmc-teaser-blurb">Santa's already practising. The map is the 1978 boarding-school flu outbreak: the darker the green, the better the values of the transmission rate β and recovery rate γ explain the data. Each red dot is a house he's visited.</p>
+    </div>
+    <figure class="mcmc-teaser-fig">
+      <div class="mcmc-teaser-map" aria-label="Animation: Santa hopping around a map of the flu outbreak's posterior"></div>
+    </figure>
+  </div>
   <ol class="mcmc-cal-doors">
   {{- range $i, $gift := $gifts }}
     <li class="mcmc-door is-shut">
@@ -26,4 +34,6 @@
   {{- end }}
   </ol>
 </nav>
+{{- $js := resources.Get "js/mcmc/teaser.js" | js.Build (dict "targetPath" "js/mcmc-teaser.js" "minify" hugo.IsProduction "format" "iife") | fingerprint }}
+<script src="{{ $js.RelPermalink }}" defer></script>
 {{- end -}}
