@@ -1,10 +1,17 @@
 ---
 # Create with:  hugo new --kind mcmc-day post/mcmcNN-short-name
-# Set the date to the day it should go live (07:00 Berlin). The daily
+# Set the date to the day it should go live (07:00 Berlin): the series runs
+# over the twelve days of Christmas, so Day N is 25 Dec + (N - 1) days
+# (Days 1-7: 25-31 Dec 2026; Days 8-12: 1-5 Jan 2027). The daily
 # GitHub Action rebuild publishes it then; until that date it stays hidden.
 # Never name future samplers anywhere in a post: they're a surprise.
+# Keep the title as "Day N: Sampler name": the advent calendar at the top of
+# every series post (layouts/partials/mcmc_calendar.html) reads the day from it.
 title: "Day N: Sampler name"
-subtitle: "a one-line Santa hook"
+# Subtitle starts with that day's gift from the carol, as emoji (one per gift):
+#  1 🐦🍐  2 🕊️×2  3 🐔×3  4 🐦×4 (calling birds)  5 💍×5  6 🪿×6  7 🦢×7
+#  8 🥛×8 (maids a-milking)  9 💃×9  10 🤸×10 (lords a-leaping)  11 🎶×11 (pipers)  12 🥁×12
+subtitle: "<gift emoji> · a one-line Santa hook"
 summary: "Day N of 12: ..."
 authors:
 - admin
@@ -14,8 +21,8 @@ tags:
 - 12 Days of MCMC
 categories:
 - 12 Days of MCMC
-date: "2026-12-DDT07:00:00+01:00"
-lastmod: "2026-12-DDT07:00:00+01:00"
+date: "YYYY-MM-DDT07:00:00+01:00"
+lastmod: "YYYY-MM-DDT07:00:00+01:00"
 featured: false
 draft: false
 math: true
@@ -87,7 +94,16 @@ Things to try:
 |---|---|---|---|---|---|
 | Day 1: Random-walk Metropolis | 109 | 7 | ✗ | 4 | ✗ |
 | Day 2: Adaptive Metropolis | 110 | 107 | ✗ | ✗ | ✗ |
-| Day 3: Gibbs (griddy, K = 100) | 4.1 | 0.1 | 0.1 | 4.3 | ✗ |
+| Day 3: Gibbs (griddy, K = 100) | 4.1 | 0.1 | ✗ | 4.3 | ✗ |
+| Day 4: Slice (w = 1) | 66 | 1.9 | 0.8 | 2.2 | ✗ |
+| Day 5: MALA (tuned ε) | 187 | 2.6 | ✗ | 0.9 | ✗ |
+| Day 6: HMC (tuned ε and L) | 238 | 21 | ✗ | 19 | ✗ |
+| Day 7: NUTS (tuned ε) | 120 | 5.9 | ✗ | 6.1 | ✗ |
+| Day 8: Parallel tempering (5 Santas) | 34 | 6.0 | 4.4 | 7.0 | 4.3 |
+| Day 9: Ensemble (16 walkers) | 27 | 25 | 3.5 | 1.7 | ✗ |
+| Day 10: SMC (1,000 Santas, 5 hops) | 40 | 65 | 19 | 62 | 58 |
+| Day 11: Pseudo-marginal (noisy list) | 57 | 4.1 | ✗ | ✗ | ✗ |
+| Day 12: Variational inference (full-rank) | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Day N: ... | | | | | |
 
 {{< mcmc-end >}}

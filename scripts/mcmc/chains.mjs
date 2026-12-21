@@ -8,6 +8,86 @@ import { Svg, linePath } from "./svg.mjs";
 export const N_BURN = 2000, N_KEEP = 20000, CHAINS = 4;
 export const CHAIN_COLOURS = ["#b3202a", "#c9971a", "#3f6e94", "#7a3b8f"]; // berry, gold, frost blue, sugar plum
 
+// MALA's pilot tuning (scoreboard and figures): pilot runs nudging eps until acceptance is near 0.574
+// (Roberts & Rosenthal 1998). Pilot cost NOT counted.
+export function pilotEps(garden, init, seed) {
+  const rng = G.makeRng(seed + 7);
+  let logEps = Math.log(0.1), state = G.initMala(init, garden.lpGrad);
+  const tail = [];
+  for (let round = 0; round < 40; round++) {
+    let acc = 0;
+    for (let i = 0; i < 250; i++) {
+      const r = G.malaStep(state, Math.exp(logEps), rng, garden.lpGrad);
+      state = r.state; if (r.accepted) acc++;
+    }
+    // damped nudges (MALA's acceptance falls off a cliff as eps grows, so
+    // undamped updates bounce around), then average the last 15 rounds
+    logEps += 2 * (acc / 250 - 0.574) / Math.sqrt(round + 1);
+    if (round >= 25) tail.push(logEps);
+  }
+  return { eps: Math.exp(tail.reduce((a, b) => a + b, 0) / tail.length), x: state.x };
+}
+
+// Same idea for HMC: fixed L, damped nudges of eps towards 65% acceptance
+// (Beskos et al. 2013), averaged over the last rounds. Starts with a short
+// MALA warm-up so a cliff-edge start doesn't stall the pilot.
+export function pilotHmcEps(garden, init, seed, L, target = 0.65) {
+  const m = pilotEps(garden, init, seed);
+  const rng = G.makeRng(seed + 11);
+  let logEps = Math.log(m.eps), state = G.initMala(m.x, garden.lpGrad);
+  const tail = [];
+  for (let round = 0; round < 30; round++) {
+    let acc = 0;
+    for (let i = 0; i < 60; i++) {
+      const e = Math.exp(logEps) * (1 + 0.2 * (2 * rng.unif() - 1));
+      const r = G.hmcStep(state, e, L, rng, garden.lpGrad);
+      state = r.state; if (r.accepted) acc++;
+    }
+    logEps += 2 * (acc / 60 - target) / Math.sqrt(round + 1);
+    if (round >= 18) tail.push(logEps);
+  }
+  return { eps: Math.exp(tail.reduce((a, b) => a + b, 0) / tail.length), x: state.x };
+}
+
+// And the glide length: what a person with time to spare does. For each L
+// on a ladder, tune eps, run a short pilot, and keep the L with the most
+// effective draws per model run. None of this is counted in the score.
+export const L_LADDER = [1, 2, 3, 5, 8, 13, 20, 32, 50];
+export function pilotHmc(garden, init, seed, ladder = L_LADDER, n = 1500) {
+  let best = null;
+  const tried = [];
+  for (const L of ladder) {
+    const p = pilotHmcEps(garden, init, seed, L);
+    const r = G.runHmc({ init: p.x, eps: p.eps, L, n, seed: seed + 31, lpGrad: garden.lpGrad });
+    const k = r.chain.slice(n / 5);
+    const essv = Math.min(G.ess(k.map((q) => q[0])), G.ess(k.map((q) => q[1])));
+    const per = essv / (k.length * (L + 1));
+    tried.push({ L, eps: p.eps, per });
+    if (!best || per > best.per) best = { L, eps: p.eps, x: r.chain.at(-1), per };
+  }
+  return { ...best, tried };
+}
+
+// NUTS: only eps to tune. Damped nudges towards a mean acceptance statistic
+// of 0.8 (Stan's default target), averaged over the last rounds, after a
+// short MALA warm-up so a cliff-edge start doesn't stall the pilot.
+export function pilotNutsEps(garden, init, seed, target = 0.8) {
+  const m = pilotEps(garden, init, seed);
+  const rng = G.makeRng(seed + 13);
+  let logEps = Math.log(m.eps), state = G.initMala(m.x, garden.lpGrad);
+  const tail = [];
+  for (let round = 0; round < 30; round++) {
+    let a = 0;
+    for (let i = 0; i < 40; i++) {
+      const r = G.nutsStep(state, Math.exp(logEps), rng, garden.lpGrad);
+      state = r.state; a += r.alpha;
+    }
+    logEps += 2 * (a / 40 - target) / Math.sqrt(round + 1);
+    if (round >= 18) tail.push(logEps);
+  }
+  return { eps: Math.exp(tail.reduce((a, b) => a + b, 0) / tail.length), x: state.x };
+}
+
 // Same scattered starts as the scoreboard.
 export function starts(garden) {
   const rng = G.makeRng(99), b = garden.bounds, out = [];

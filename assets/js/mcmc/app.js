@@ -7,14 +7,29 @@
 //   makeSampler(garden, x0) -> {
 //     state: { x, lp },
 //     step() -> { state, proposal, accepted },
-//     overlay?() -> { ellipse?: { center, cov }, street?: { axis, at, lo, hi, p } },
+//     overlay?() -> { ellipse?: { center, cov }, street?: { axis, at, lo, hi, p },
+//                     slice?: { axis, at, lo, hi, p, level, out, misses },
+//                     arrow?: { from, to }, glide?: { path, accepted },
+//                     others?: { sleighs: [{ x, color, label }], swap?: [x0, x1] },
+//                     cloud?: { xs, ws }          (a particle crowd; dot area ∝ weight)
+//                     heat?: grid                 (replace the map, e.g. a tempered town)
+//                     loops?: [[x, …], …]         (closed outlines, e.g. an oval's contours)
+//                     curves?: [x, …],            (parameter sets for the epidemic panel)
+//                     sims?: [[I0, I1, …], …] },  (simulated outbreaks, one count per day)
 //     info?() -> [[label, value], …],
+//     ess?() -> [label, value]          (replaces the min-ESS readout)
 //   },
 //   controls?(api) -> [HTMLElement, …]   (extra rows)
 //   presets?: [[label, (api) => void], …]
 //   onGarden?(api, key)                 (called when the garden changes)
 //   hint?: "…",
 //   maxRate?: 3000                       (cap on the speed slider)
+//   start?(garden, key) -> x0            (where Santa starts, if not garden.start)
+//   trail?: false, berries?: false, bee?: false   (hide the sleigh tracks, the
+//                                        visited-house dots, or 🎅 himself)
+//   gardens?: { key: garden, … }         (this day's own towns, instead of
+//                                        G.GARDENS; garden.heatGrid?() -> grid
+//                                        supplies a precomputed map)
 // }
 
 import * as G from "./garden.js";
@@ -26,7 +41,8 @@ export function samplerApp(root, spec) {
 
   // ---- header: title + garden picker
   const select = el("select", { class: "mcmc-select", "aria-label": "Choose a town" });
-  for (const [k, g] of Object.entries(G.GARDENS)) select.append(el("option", { value: k }, g.name));
+  const GARDENS = spec.gardens || G.GARDENS;
+  for (const [k, g] of Object.entries(GARDENS)) select.append(el("option", { value: k }, g.name));
   root.append(el("div", { class: "mcmc-head" },
     el("div", { class: "mcmc-title" }, spec.title),
     el("label", { class: "mcmc-picker" }, el("span", {}, "Town:"), select)));
@@ -37,7 +53,7 @@ export function samplerApp(root, spec) {
   root.append(gridEl);
 
   // ---- state
-  let gardenKey = "flu", garden = G.GARDENS.flu;
+  let gardenKey = "flu", garden = GARDENS.flu;
   let panels, sampler, chain, acc, recent, last, total;
   let rate = 12, playing = false, budget = 0, dirty = true;
 
@@ -50,7 +66,8 @@ export function samplerApp(root, spec) {
 
   function buildPanels() {
     left.replaceChildren(); side.replaceChildren();
-    const gp = gardenPanel(left, G.grid(110, 80, garden.bounds, garden.logPost), { bounds: garden.bounds, labels: garden.labels });
+    const heat0 = garden.heatGrid ? garden.heatGrid() : G.grid(110, 80, garden.bounds, garden.logPost);
+    const gp = gardenPanel(left, heat0, { bounds: garden.bounds, labels: garden.labels });
     gp.canvas.addEventListener("click", (e) => {
       const r = gp.canvas.getBoundingClientRect();
       reset(gp.fromPx(e.clientX - r.left, e.clientY - r.top));
@@ -64,12 +81,12 @@ export function samplerApp(root, spec) {
     };
   }
 
-  function reset(x0 = garden.start) {
+  function reset(x0 = spec.start ? spec.start(garden, gardenKey) : garden.start) {
     sampler = spec.makeSampler(garden, x0.slice());
     chain = [sampler.state.x]; acc = 0; total = 0; recent = []; last = null; dirty = true;
   }
   function setGarden(k) {
-    gardenKey = k; garden = G.GARDENS[k]; select.value = k;
+    gardenKey = k; garden = GARDENS[k]; select.value = k;
     if (spec.onGarden) spec.onGarden(api, k);
     buildPanels(); reset();
   }
@@ -114,19 +131,27 @@ export function samplerApp(root, spec) {
     const n = chain.length, x = sampler.state.x;
     const showProp = last && rate <= 40;
     const ov = sampler.overlay ? sampler.overlay() : {};
+    if (ov.heat && ov.heat !== panels.heat) { panels.heat = ov.heat; panels.garden.setGrid(ov.heat); }
     panels.garden.draw({
-      samples: n > 6000 ? chain.slice(-6000) : chain,
-      path: chain.slice(-40),
-      bee: x,
+      samples: spec.berries === false ? [] : n > 6000 ? chain.slice(-6000) : chain,
+      path: spec.trail === false ? [] : chain.slice(-40),
+      bee: spec.bee === false ? null : x,
       proposal: showProp ? last.proposal : null,
       accepted: showProp ? last.accepted : null,
       ellipse: ov.ellipse,
       street: ov.street,
+      slice: ov.slice,
+      arrow: ov.arrow,
+      glide: ov.glide,
+      others: ov.others,
+      cloud: ov.cloud,
+      loops: ov.loops,
     });
     if (panels.curve) {
       const rs = [];
-      for (let i = n - 1, k = 0; i >= 0 && k < 25; i -= Math.max(1, Math.floor(n / 400)), k++) rs.push(chain[i]);
-      panels.curve.draw(x, rs, garden.nDays);
+      if (ov.curves) rs.push(...ov.curves);
+      else for (let i = n - 1, k = 0; i >= 0 && k < 25; i -= Math.max(1, Math.floor(n / 400)), k++) rs.push(chain[i]);
+      panels.curve.draw(spec.bee === false ? null : x, rs, garden.nDays, ov.sims);
     }
     panels.t0.draw(chain.map((p) => p[0]));
     panels.t1.draw(chain.map((p) => p[1]));
@@ -141,9 +166,11 @@ export function samplerApp(root, spec) {
       sM0.set(G.mean(half.map((p) => p[0])).toFixed(3));
       sM1.set(G.mean(half.map((p) => p[1])).toFixed(3));
     }
-    if (now - essTimer > 600 && n > 50) {
+    if (sampler.ess) { const [k, v] = sampler.ess(); sEss.el.firstChild.textContent = k; sEss.set(v); }
+    else if (now - essTimer > 600 && n > 50) {
       essTimer = now;
       const tail = chain.slice(-2000);
+      sEss.el.firstChild.textContent = "min ESS (last 2k)";
       const e = Math.min(G.ess(tail.map((p) => p[0])), G.ess(tail.map((p) => p[1])));
       sEss.set(`${Math.round(e)} / ${tail.length}`);
     }

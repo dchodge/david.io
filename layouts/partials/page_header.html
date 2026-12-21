@@ -37,6 +37,7 @@
 
       {{ partial "page_metadata" (dict "page" $page "is_list" 0 "share" true) }}
       {{ partial "page_links_div.html" $page }}
+      {{ if in $page.Params.categories "12 Days of MCMC" }}{{ partial "mcmc_calendar.html" $page }}{{ end }}
     </div>
     {{else}}
     {{/* Case when page has no image */}}
@@ -56,6 +57,7 @@
       {{ if not .IsNode }}
       {{ partial "page_metadata" (dict "page" $page "is_list" 0 "share" true) }}
       {{ partial "page_links_div.html" $page }}
+      {{ if in $page.Params.categories "12 Days of MCMC" }}{{ partial "mcmc_calendar.html" $page }}{{ end }}
       {{end}}
       {{end}}
     </div>

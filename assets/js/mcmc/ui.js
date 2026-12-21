@@ -82,6 +82,7 @@ export function gardenPanel(parent, g, { bounds = BOUNDS, labels = ["β (transmi
   heat.width = g.nx; heat.height = g.ny;
   const hctx = heat.getContext("2d");
   let heatKey = "";
+  function setGrid(ng) { g = ng; heat.width = g.nx; heat.height = g.ny; heatKey = ""; }
   function buildHeat() {
   const img = hctx.createImageData(g.nx, g.ny);
   const bg = hexToRgb(col.bg), green = hexToRgb(col.green), deep = hexToRgb(col.peak);
@@ -138,7 +139,7 @@ export function gardenPanel(parent, g, { bounds = BOUNDS, labels = ["β (transmi
     ctx.restore();
   }
 
-  function draw({ path = [], samples = [], bee = null, proposal = null, accepted = null, ellipse = null, street = null } = {}) {
+  function draw({ path = [], samples = [], bee = null, proposal = null, accepted = null, ellipse = null, street = null, slice = null, arrow = null, glide = null, others = null, cloud = null, loops = null } = {}) {
     const ctx = cv.ctx;
     col = colours(parent);
     if (heatKey !== col.bg) buildHeat();
@@ -202,6 +203,122 @@ export function gardenPanel(parent, g, { bounds = BOUNDS, labels = ["β (transmi
       ctx.strokeStyle = col.halo; ctx.lineWidth = 3; ctx.stroke();
       ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 1.6; ctx.stroke();
     }
+    // a slice move along a street: the density profile (for illustration),
+    // the random height y, the stepped-out interval, the misses and the landing
+    if (slice) {
+      const { axis, at, lo, hi, p, level } = slice;
+      const K = p.length, h = (hi - lo) / K;
+      const pt = (v) => (axis === 0 ? toPx([v, at]) : toPx([at, v]));
+      const amp = 0.22 * (axis === 0 ? ph() : pw());
+      const off = (v, a) => { const [x, y] = pt(v); return axis === 0 ? [x, y - amp * a] : [x + amp * a, y]; };
+      const [ax, ay] = pt(lo), [bx, by] = pt(hi);
+      ctx.setLineDash([2, 3]); ctx.strokeStyle = col.ink; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(ax, ay);
+      for (let i = 0; i < K; i++) { const [x, y] = off(lo + (i + 0.5) * h, p[i]); ctx.lineTo(x, y); }
+      ctx.lineTo(bx, by); ctx.closePath();
+      ctx.fillStyle = "rgba(212,160,23,0.18)"; ctx.fill();
+      ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 1.2; ctx.stroke();
+      // the height y, drawn parallel to the street
+      const [l0, l1] = off(lo, level), [r0, r1] = off(hi, level);
+      ctx.strokeStyle = col.halo; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(l0, l1); ctx.lineTo(r0, r1); ctx.stroke();
+      ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 1.8; ctx.stroke();
+      // the stepped-out interval, on the street
+      if (slice.out) {
+        const [p0, p1] = pt(slice.out[0]), [q0, q1] = pt(slice.out[1]);
+        ctx.strokeStyle = col.halo; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(p0, p1); ctx.lineTo(q0, q1); ctx.stroke();
+        ctx.strokeStyle = "#5b8fc0"; ctx.lineWidth = 3; ctx.stroke();
+        for (const [x, y] of [[p0, p1], [q0, q1]]) {
+          ctx.beginPath();
+          axis === 0 ? (ctx.moveTo(x, y - 6), ctx.lineTo(x, y + 6)) : (ctx.moveTo(x - 6, y), ctx.lineTo(x + 6, y));
+          ctx.stroke();
+        }
+      }
+      for (const v of slice.misses || []) {
+        const [x, y] = pt(v);
+        ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4);
+        ctx.strokeStyle = col.rim; ctx.lineWidth = 4.5; ctx.stroke();
+        ctx.strokeStyle = col.red; ctx.lineWidth = 2.5; ctx.stroke();
+      }
+    }
+    // a glide, e.g. an HMC leapfrog trajectory: a line through every step,
+    // a dot at each one; solid blue if the list check accepted it, dashed
+    // red if not
+    if (glide && glide.path && glide.path.length > 1) {
+      const pts = glide.path.map(toPx);
+      const line = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); };
+      const c = glide.accepted === false ? col.red : "#5b8fc0";
+      ctx.setLineDash(glide.accepted === false ? [5, 4] : []);
+      line(); ctx.strokeStyle = col.halo; ctx.lineWidth = 4.5; ctx.stroke();
+      line(); ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = c;
+      for (const [x, y] of pts.slice(1)) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); }
+    }
+    // an arrow, e.g. which way the gradient leans Santa (MALA's drift)
+    if (arrow) {
+      const [x0, y0] = toPx(arrow.from), [x1, y1] = toPx(arrow.to);
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      if (len > 2) {
+        const ux = (x1 - x0) / len, uy = (y1 - y0) / len, hd = Math.min(10, len * 0.4);
+        const head = () => {
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+          ctx.moveTo(x1, y1); ctx.lineTo(x1 - hd * ux + hd * 0.5 * uy, y1 - hd * uy - hd * 0.5 * ux);
+          ctx.moveTo(x1, y1); ctx.lineTo(x1 - hd * ux - hd * 0.5 * uy, y1 - hd * uy + hd * 0.5 * ux);
+        };
+        head(); ctx.strokeStyle = col.halo; ctx.lineWidth = 5; ctx.stroke();
+        head(); ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 2.5; ctx.stroke();
+      }
+    }
+    // other sleighs flying at the same time (e.g. warmer copies of Santa in
+    // parallel tempering): a coloured dot each, labelled, plus a dashed line
+    // for a swap that just happened
+    if (others) {
+      if (others.swap) {
+        const [x0, y0] = toPx(others.swap[0]), [x1, y1] = toPx(others.swap[1]);
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = col.ink; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.font = "11px Menlo, Consolas, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      for (const o of others.sleighs || []) {
+        const [x, y] = toPx(o.x);
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, 7);
+        ctx.fillStyle = o.color; ctx.fill();
+        ctx.strokeStyle = col.rim; ctx.lineWidth = 1.5; ctx.stroke();
+        if (o.label) {
+          ctx.lineWidth = 3; ctx.strokeStyle = col.bg; ctx.strokeText(o.label, x + 9, y);
+          ctx.fillStyle = col.ink; ctx.fillText(o.label, x + 9, y);
+        }
+      }
+    }
+    // a crowd of particles (sequential Monte Carlo): one dot each, area in
+    // proportion to its weight, so a heavy Santa looks big and a nearly
+    // weightless one shrinks to a speck
+    if (cloud) {
+      const N = cloud.xs.length;
+      let wmax = 0; for (const w of cloud.ws) wmax = Math.max(wmax, w);
+      const base = N > 600 ? 2.2 : 2.8;
+      for (let i = 0; i < N; i++) {
+        const r = base * Math.sqrt(cloud.ws[i] * N);
+        if (r < 0.5) continue;
+        const [x, y] = toPx(cloud.xs[i]);
+        ctx.beginPath(); ctx.arc(x, y, Math.min(r, 9) + 0.9, 0, 7); ctx.fillStyle = col.rim; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, Math.min(r, 9), 0, 7); ctx.fillStyle = col.red; ctx.fill();
+      }
+    }
+    // closed outlines, e.g. the 1- and 2-sd contours of a variational oval
+    if (loops) {
+      ctx.strokeStyle = col.ink; ctx.lineWidth = 1.5;
+      loops.forEach((lp, k) => {
+        ctx.setLineDash(k ? [5, 4] : []);
+        ctx.beginPath();
+        lp.forEach((p, i) => { const [x, y] = toPx(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.closePath(); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+    }
     if (bee) {
       const [x, y] = toPx(bee);
       ctx.font = "22px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -211,7 +328,7 @@ export function gardenPanel(parent, g, { bounds = BOUNDS, labels = ["β (transmi
     axes(ctx);
   }
 
-  return { canvas: cv.c, draw, toPx, fromPx, setOnResize: (f) => (cv.onResize = f) };
+  return { canvas: cv.c, draw, toPx, fromPx, setGrid, setOnResize: (f) => (cv.onResize = f) };
 }
 
 // ---------------------------------------------------------------- traces ----
@@ -269,7 +386,9 @@ export function curvePanel(parent) {
     return cache.get(key);
   };
   // nUsed: how many days of data the model is fitted to (rest drawn faint).
-  function draw(current, recent = [], nUsed = DATA.days.length) {
+  // sims: simulated outbreaks (one count per day from day 0), drawn as
+  // jagged gold lines, for the stochastic model of Day 11.
+  function draw(current, recent = [], nUsed = DATA.days.length, sims = null) {
     const { ctx, w, h } = cv;
     const col = colours(parent);
     ctx.clearRect(0, 0, w, h);
@@ -291,6 +410,11 @@ export function curvePanel(parent) {
     ctx.globalAlpha = col.dark ? 0.45 : 0.3; ctx.lineWidth = 1; ctx.strokeStyle = col.line;
     for (const p of recent) line(curve(p));
     ctx.globalAlpha = 1;
+    if (sims) {
+      ctx.lineWidth = 1.5; ctx.strokeStyle = col.gold; ctx.globalAlpha = 0.85;
+      for (const sim of sims) line({ t: sim.map((_, d) => d), y: sim });
+      ctx.globalAlpha = 1;
+    }
     if (current) { ctx.lineWidth = 2.5; ctx.strokeStyle = col.red; line(curve(current)); }
     ctx.restore();
     // data

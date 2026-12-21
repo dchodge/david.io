@@ -652,3 +652,7 @@ ul.network-icon.about-icons li { margin: 0 !important; font-size: 1.15rem; }
 
 #navbar-main .dropdown-item span { text-transform: uppercase; letter-spacing: 0.06em; }
 #navbar-main .dropdown-toggle::after { border-top-color: currentColor; }
+
+/* Solid grey subtitle (the theme uses a translucent colour, which also
+   fades any emoji in the subtitle, e.g. the "12 Days of MCMC" carol gifts). */
+.page-subtitle, body.dark .page-subtitle { color: var(--muted) !important; }
