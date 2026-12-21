@@ -1,0 +1,284 @@
+/* "12 Days of MCMC" interactive widgets: retro frame, festive accents (holly green, berry red, gold). */
+
+.mcmc-widget {
+  border: 2px solid var(--ink, #161616);
+  box-shadow: 5px 5px 0 #b3202a;
+  background: var(--bg, #fff);
+  padding: 0.9rem;
+  margin: 2rem 0;
+  font-family: "VT323", monospace;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+.mcmc-title {
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.6rem;
+  color: #1f6f43;
+}
+
+.mcmc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
+.mcmc-head .mcmc-title { margin-bottom: 0; }
+.mcmc-picker { display: inline-flex; gap: 0.4rem; align-items: center; margin: 0; }
+.mcmc-select {
+  font-family: "VT323", monospace; font-size: 1.1rem;
+  border: 2px solid var(--ink, #161616); background: var(--bg, #fff); color: var(--ink, #161616);
+  padding: 0 0.3rem;
+}
+
+.mcmc-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 0.8rem;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .mcmc-grid { grid-template-columns: 1fr; }
+}
+
+.mcmc-garden canvas { cursor: crosshair; display: block; }
+.mcmc-trace canvas, .mcmc-curve canvas { display: block; }
+.mcmc-side > * + * { margin-top: 0.4rem; }
+
+.mcmc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  align-items: center;
+  margin-top: 0.7rem;
+}
+
+.mcmc-btn {
+  font-family: "VT323", monospace;
+  font-size: 1.15rem;
+  background: var(--bg, #fff);
+  color: var(--ink, #161616);
+  border: 2px solid var(--ink, #161616);
+  box-shadow: 2px 2px 0 var(--ink, #161616);
+  padding: 0.05rem 0.6rem;
+  cursor: pointer;
+}
+.mcmc-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.mcmc-btn.is-on, .mcmc-btn.primary { background: #b3202a; border-color: #b3202a; color: #fff; }
+
+.mcmc-slider { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
+.mcmc-slider input { accent-color: #1f6f43; width: 9rem; }
+.mcmc-slider output { min-width: 3.5rem; font-weight: bold; }
+
+.mcmc-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+}
+.mcmc-stat { border: 1px solid var(--ink, #161616); padding: 0.15rem 0.4rem; }
+.mcmc-stat-k { display: block; color: var(--muted, #6e6e6e); font-size: 0.95rem; }
+.mcmc-stat-v { font-size: 1.3rem; }
+
+.mcmc-hint { color: var(--muted, #6e6e6e); margin-top: 0.4rem; font-size: 1rem; }
+
+/* ---------- collapsible, signposted sections ---------- */
+
+.mcmc-expand-all { display: flex; justify-content: flex-end; margin: 1.2rem 0 0.4rem; }
+
+details.mcmc-section {
+  border: 2px solid var(--ink, #161616);
+  margin: 0.9rem 0;
+  background: var(--bg, #fff);
+}
+details.mcmc-section[open] { box-shadow: 4px 4px 0 #1f6f43; }
+
+details.mcmc-section > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.75rem 2.6rem 0.75rem 1rem;
+  position: relative;
+}
+details.mcmc-section > summary::-webkit-details-marker { display: none; }
+details.mcmc-section > summary::after {
+  content: "+";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.9rem;
+  color: #b3202a;
+}
+details.mcmc-section[open] > summary::after { content: "−"; }
+details.mcmc-section > summary:hover { background: var(--bg-alt, #f7f6f3); }
+details.mcmc-section[open] > summary { border-bottom: 1px dashed var(--ink, #161616); }
+
+.mcmc-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
+.mcmc-section-tag {
+  font-family: "VT323", monospace;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #1f6f43;
+  color: #fff;
+  padding: 0 0.45rem;
+  border-bottom: 2px solid #d4a017;
+}
+.mcmc-section-title {
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mcmc-section-teaser {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted, #6e6e6e);
+  font-style: italic;
+}
+.mcmc-section-teaser p { margin: 0; display: inline; }
+
+.mcmc-section-body { padding: 0.4rem 1rem 0.6rem; }
+.mcmc-section-body > :first-child { margin-top: 0.6rem; }
+@media (max-width: 600px) {
+  .mcmc-section-body { padding: 0.3rem 0.6rem 0.5rem; }
+  .mcmc-section-title { font-size: 0.8rem; }
+}
+
+/* ---------- gift tag TL;DR ---------- */
+
+.mcmc-gift {
+  position: relative;
+  max-width: 42rem;
+  margin: 1.4rem auto 1.6rem;
+  padding: 0.9rem 1.2rem 0.8rem 3.2rem;
+  background: var(--bg, #fff);
+  border: 2px dashed #d4a017;
+  outline: 2px solid var(--ink, #161616);
+  outline-offset: 4px;
+  transform: rotate(-0.6deg);
+  font-family: "VT323", monospace;
+  font-size: 1.15rem;
+}
+.mcmc-gift::before {           /* red ribbon */
+  content: "";
+  position: absolute; left: 1.3rem; top: -6px; bottom: -6px; width: 0.6rem;
+  background: #b3202a;
+}
+.mcmc-gift-hole {
+  position: absolute; left: 1.2rem; top: 0.7rem;
+  width: 0.8rem; height: 0.8rem; border-radius: 50%;
+  background: var(--bg, #fff); border: 2px solid var(--ink, #161616);
+}
+.mcmc-gift dl { margin: 0; display: grid; grid-template-columns: max-content minmax(16rem, 1fr); gap: 0.15rem 0.8rem; }
+.mcmc-gift dt { color: #1f6f43; text-transform: uppercase; letter-spacing: 0.04em; }
+.mcmc-gift dd { margin: 0; }
+.mcmc-gift dd p { margin: 0; display: inline; }
+@media (max-width: 600px) {
+  .mcmc-gift dl { grid-template-columns: 1fr; }
+  .mcmc-gift dd { margin-bottom: 0.3rem; }
+}
+
+/* ---------- dark mode ---------- */
+/* Holly green and berry red are too dim on near-black: brighten the ones used
+   for text, keep the filled pills as they are. */
+body.dark .mcmc-title,
+body.dark .mcmc-gift dt { color: #62c98f; }
+body.dark .mcmc-slider input { accent-color: #62c98f; }
+body.dark details.mcmc-section > summary::after { color: #ff5a5f; }
+body.dark .mcmc-widget { box-shadow: 5px 5px 0 #c9343c; }
+body.dark .mcmc-select option { background: var(--bg); color: var(--ink); }
+
+/* The static figures are white-background SVGs. On series pages in dark mode,
+   flip their lightness but keep their hues (green stays green, red stays red). */
+body.dark .article-style:has(details.mcmc-section) figure img[src$=".svg"] {
+  filter: invert(1) hue-rotate(180deg) saturate(1.3);
+}
+
+/* Leave room for the fixed navbar when a link jumps to a section. */
+details.mcmc-section { scroll-margin-top: 80px; }
+
+/* ---------- advent calendar (top of every post in the series) ---------- */
+
+.mcmc-cal {
+  margin: 1.2rem 0 0.4rem;
+  border: 2px solid var(--ink, #161616);
+  box-shadow: 4px 4px 0 #b3202a;
+  background: var(--bg, #fff);
+  padding: 0.6rem 0.7rem 0.7rem;
+  font-family: "VT323", monospace;
+}
+.mcmc-cal-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.2rem 1rem; margin-bottom: 0.5rem; }
+.mcmc-cal-title { font-family: "Press Start 2P", monospace; font-size: 0.65rem; letter-spacing: 0.04em; text-transform: uppercase; color: #1f6f43; }
+.mcmc-cal-sub { color: var(--muted, #6e6e6e); font-size: 1.05rem; }
+
+.mcmc-cal-doors {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4rem;
+}
+@media (max-width: 640px) { .mcmc-cal-doors { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 380px) { .mcmc-cal-doors { grid-template-columns: repeat(3, 1fr); } }
+
+.mcmc-door { margin: 0; }
+.mcmc-door-inner {
+  box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  height: 100%; min-height: 5.2rem;
+  padding: 0.35rem 0.25rem 0.3rem;
+  border: 2px solid var(--ink, #161616);
+  background: var(--bg, #fff);
+  color: var(--ink, #161616);
+  text-align: center; line-height: 1.05;
+  text-decoration: none !important;
+}
+.mcmc-door-n { font-family: "Press Start 2P", monospace; font-size: 0.75rem; }
+.mcmc-door-gift { font-size: 1.25rem; margin: 0.25rem 0 0.15rem; }
+.mcmc-door-name {
+  font-size: 0.95rem;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* released: a door you can open */
+.mcmc-door.is-open .mcmc-door-inner { box-shadow: 2px 2px 0 #1f6f43; transition: transform 0.08s; }
+.mcmc-door.is-open .mcmc-door-inner:hover,
+.mcmc-door.is-open .mcmc-door-inner:focus-visible { transform: translate(-1px, -2px); box-shadow: 3px 4px 0 #1f6f43; background: var(--bg-alt, #f7f6f3); }
+.mcmc-door.is-open .mcmc-door-n { color: #1f6f43; }
+
+/* the one you're reading */
+.mcmc-door.is-today .mcmc-door-inner { background: #b3202a; border-color: #b3202a; color: #fff; box-shadow: 2px 2px 0 #d4a017; }
+
+/* not yet: shut */
+.mcmc-door.is-shut .mcmc-door-inner {
+  border-style: dashed; color: var(--muted, #6e6e6e);
+  background: repeating-linear-gradient(45deg, transparent 0 7px, rgba(31, 111, 67, 0.07) 7px 14px);
+}
+.mcmc-door.is-shut .mcmc-door-gift { filter: grayscale(1); opacity: 0.35; }
+
+body.dark .mcmc-cal { box-shadow: 4px 4px 0 #c9343c; }
+body.dark .mcmc-cal-title, body.dark .mcmc-door.is-open .mcmc-door-n { color: #62c98f; }
+body.dark .mcmc-door.is-open .mcmc-door-inner { box-shadow: 2px 2px 0 #62c98f; }
+
+/* Day 13: the race. One small map per Santa, and the standings. */
+.mcmc-race { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 0.5rem; margin-top: 0.4rem; }
+.mcmc-racer { border: 2px solid var(--ink, #161616); padding: 0.25rem 0.3rem 0.3rem; position: relative; }
+.mcmc-racer.is-done { border-color: #1f6f43; box-shadow: 3px 3px 0 #1f6f43; }
+.mcmc-racer.is-off { opacity: 0.45; }
+.mcmc-racer-name { display: flex; justify-content: space-between; gap: 0.3rem; font-size: 1.05rem; line-height: 1.05; min-height: 2.1em; }
+.mcmc-racer-name input { margin: 0 0.2rem 0 0; }
+.mcmc-racer canvas { display: block; width: 100%; margin: 0.15rem 0; }
+.mcmc-racer-bar { height: 6px; background: rgba(127, 127, 127, 0.25); margin: 0.15rem 0; }
+.mcmc-racer-bar > span { display: block; height: 100%; background: #b3202a; }
+.mcmc-racer.is-done .mcmc-racer-bar > span { background: #1f6f43; }
+.mcmc-racer-stat { font-size: 0.98rem; line-height: 1.1; }
+.mcmc-medal { font-size: 1.1rem; }
+.mcmc-standings { margin-top: 0.7rem; width: 100%; border-collapse: collapse; font-size: 1.05rem; }
+.mcmc-standings td, .mcmc-standings th { border-bottom: 1px solid rgba(127, 127, 127, 0.35); padding: 0.05rem 0.4rem; text-align: left; }
+
+/* Day 13's bonus door: a ribbon under the twelve. */
+.mcmc-door.is-bonus { grid-column: 1 / -1; }
+.mcmc-door.is-bonus .mcmc-door-inner { flex-direction: row; align-items: center; justify-content: center; gap: 0.6rem; min-height: 0; padding: 0.4rem; }
+.mcmc-door.is-bonus .mcmc-door-gift { margin: 0; }
+
+/* ---------- home-page "coming soon" calendar (before Day 1) ---------- */
+.mcmc-teaser { margin: 0; }
+.mcmc-teaser-blurb { font-family: "Nunito", sans-serif; font-size: 0.95rem; margin: 0 0 0.6rem; }

@@ -1,0 +1,67 @@
+{{/*
+  Advent calendar for the "12 Days of MCMC" series: twelve doors at the top of
+  every post in the series. Released days link to their post; today's post is
+  the open door; days that haven't been published yet stay shut and show only
+  their date (future posts aren't built, so their samplers stay a surprise).
+
+  The day number comes from the title ("Day N: …"), and the dates count on
+  from this page's own date, so nothing needs updating when a day is added.
+
+  Day 13 is a bonus: its door (a full-width ribbon under the twelve) appears
+  only once that post is built, so until then nobody knows it's coming.
+*/}}
+{{- $page := . -}}
+{{- $gifts := slice "🍐" "🕊️" "🐔" "🐦" "💍" "🪿" "🦢" "🥛" "💃" "🤸" "🎶" "🥁" "🏁" -}}
+{{- $re := `^Day (\d+):\s*(.*)$` -}}
+{{- $here := findRESubmatch $re $page.Title 1 -}}
+{{- if $here -}}
+{{- $n0 := int (index (index $here 0) 1) -}}
+{{- $start := $page.Date.AddDate 0 0 (int (sub 1 $n0)) -}}
+{{- $days := dict -}}
+{{- range $p := where site.RegularPages "Params.categories" "intersect" (slice "12 Days of MCMC") -}}
+  {{- with findRESubmatch $re $p.Title 1 -}}
+    {{- $days = merge $days (dict (index (index . 0) 1) (dict "url" $p.RelPermalink "title" (index (index . 0) 2))) -}}
+  {{- end -}}
+{{- end -}}
+<nav class="mcmc-cal" aria-label="12 Days of MCMC: all days">
+  <div class="mcmc-cal-head">
+    <span class="mcmc-cal-title">🎄 12 Days of MCMC</span>
+    {{- $bonus := or (index $days "13") (eq $n0 13) }}
+    <span class="mcmc-cal-sub">{{ if $bonus }}all 12 doors open, and a bonus{{ else }}{{ len $days }} of 12 doors open{{ end }}</span>
+  </div>
+  <ol class="mcmc-cal-doors">
+  {{- range $i, $gift := $gifts -}}
+    {{- $n := add $i 1 -}}
+    {{- if and (eq $n 13) (not (or (index $days "13") (eq $n0 13))) }}{{ continue }}{{ end -}}
+    {{- $cls := cond (eq $n 13) " is-bonus" "" -}}
+    {{- $date := ($start.AddDate 0 0 $i).Format "2 Jan" -}}
+    {{- $d := index $days (string $n) -}}
+    {{- if eq $n $n0 }}
+    <li class="mcmc-door is-today{{ $cls }}">
+      <span class="mcmc-door-inner" aria-current="page" title="Day {{ $n }}: {{ $page.Title | replaceRE `^Day \d+:\s*` "" }} (you are here)">
+        <span class="mcmc-door-n">{{ $n }}</span>
+        <span class="mcmc-door-gift" aria-hidden="true">{{ $gift }}</span>
+        <span class="mcmc-door-name">{{ $page.Title | replaceRE `^Day \d+:\s*` "" }}</span>
+      </span>
+    </li>
+    {{- else if $d }}
+    <li class="mcmc-door is-open{{ $cls }}">
+      <a class="mcmc-door-inner" href="{{ $d.url }}" title="Day {{ $n }}: {{ $d.title }}">
+        <span class="mcmc-door-n">{{ $n }}</span>
+        <span class="mcmc-door-gift" aria-hidden="true">{{ $gift }}</span>
+        <span class="mcmc-door-name">{{ $d.title }}</span>
+      </a>
+    </li>
+    {{- else }}
+    <li class="mcmc-door is-shut">
+      <span class="mcmc-door-inner" title="Day {{ $n }}: opens {{ $date }}">
+        <span class="mcmc-door-n">{{ $n }}</span>
+        <span class="mcmc-door-gift" aria-hidden="true">{{ $gift }}</span>
+        <span class="mcmc-door-name">opens {{ $date }}</span>
+      </span>
+    </li>
+    {{- end -}}
+  {{- end }}
+  </ol>
+</nav>
+{{- end -}}

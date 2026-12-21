@@ -1,0 +1,15 @@
+{{/*
+  Festive "gift tag" TL;DR for a sampler.
+
+  {{< mcmc-gift to="…" from="…" inside="…" batteries="…" assembly="…" >}}
+*/}}
+<div class="mcmc-gift" role="note" aria-label="Gift tag summary">
+  <span class="mcmc-gift-hole" aria-hidden="true"></span>
+  <dl>
+    {{- with .Get "to" }}<dt>To</dt><dd>{{ . | markdownify }}</dd>{{ end }}
+    {{- with .Get "from" }}<dt>From</dt><dd>{{ . | markdownify }}</dd>{{ end }}
+    {{- with .Get "inside" }}<dt>Inside</dt><dd>{{ . | markdownify }}</dd>{{ end }}
+    {{- with .Get "batteries" }}<dt>Batteries (gradients) required?</dt><dd>{{ . | markdownify }}</dd>{{ end }}
+    {{- with .Get "assembly" }}<dt>Assembly (tuning) required?</dt><dd>{{ . | markdownify }}</dd>{{ end }}
+  </dl>
+</div>

@@ -1,0 +1,54 @@
+{{/*
+  Collapsible, signposted section for the "12 Days of MCMC" series.
+
+  {{< mcmc-section tag="Motivation" title="Santa's map" teaser="Why we can't just calculate the answer." open="true" >}}
+  ...markdown, figures, widgets...
+  {{< mcmc-end >}}
+
+  (Open/close markers rather than one paired shortcode, so the content in
+  between renders as normal page markdown, nested shortcodes included.)
+
+  tag     short science label shown as a pill (Motivation, Method, ...)
+  title   section heading
+  teaser  one line shown even when the section is closed (markdown ok)
+  open    "true" to start expanded
+*/}}
+{{- $tag := .Get "tag" -}}
+{{- $title := .Get "title" -}}
+{{- $teaser := .Get "teaser" -}}
+{{- $open := eq (.Get "open") "true" -}}
+{{/* Section number = how many shortcodes up to and including this one are
+     mcmc-section. Worked out from the page source each time (not with
+     .Page.Store, which survives dev-server rebuilds and keeps counting up). */}}
+{{- $calls := findRESubmatch `\{\{[<%]\s*([a-zA-Z0-9_-]+)` .Page.RawContent -}}
+{{- $n := 0 -}}
+{{- range $i, $m := $calls -}}
+  {{- if and (le $i $.Ordinal) (eq (index $m 1) "mcmc-section") -}}{{- $n = add $n 1 -}}{{- end -}}
+{{- end -}}
+{{- if eq $n 1 -}}
+<script>
+  /* A link to #some-section (or anything inside one) opens that section. */
+  (function () {
+    function openHash() {
+      if (!location.hash) return;
+      var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      var d = t && (t.closest ? t.closest("details.mcmc-section") : null);
+      if (d && !d.open) { d.open = true; t.scrollIntoView(); }
+    }
+    window.addEventListener("hashchange", openHash);
+    document.addEventListener("DOMContentLoaded", openHash);
+  })();
+</script>
+<div class="mcmc-expand-all">
+  <button type="button" class="mcmc-btn" onclick="(function(b){var d=document.querySelectorAll('details.mcmc-section'),o=[].some.call(d,function(x){return !x.open});d.forEach(function(x){x.open=o});b.textContent=o?'▾ collapse all':'▸ expand all';})(this)">▸ expand all</button>
+</div>
+{{- end }}
+<details class="mcmc-section" id="{{ $title | anchorize }}"{{ if $open }} open{{ end }}>
+<summary>
+  <span class="mcmc-section-head">
+    <span class="mcmc-section-tag">{{ printf "%02d" $n }} · {{ $tag }}</span>
+    <span class="mcmc-section-title">{{ $title }}</span>
+  </span>
+  {{- with $teaser }}<span class="mcmc-section-teaser">{{ . | markdownify }}</span>{{ end }}
+</summary>
+<div class="mcmc-section-body">

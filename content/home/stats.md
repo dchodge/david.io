@@ -11,12 +11,12 @@ name = "David Hodgson"
 class = "Mathematical Modeller"
 guild = "Charité Centre for Global Health"
 phd_year = 2020
-stats_date = "November 2026"   # when citations / h-index were last checked
+stats_date = "December 2026"   # when citations / h-index were last checked
 scholar_url = "https://scholar.google.com/citations?user=d74gCRYAAAAJ&hl=en"
 
 # Headline numbers
 h_index = 17
-citations = 890
+citations = 924
 papers = 30
 first_author = 13
 senior_author = 2
@@ -32,7 +32,7 @@ under_review = 4
 [[stats]]
   icon = "fas fa-quote-right"
   label = "Citations / h-index"
-  value = "890 / 17"
+  value = "924 / 17"
 [[stats]]
   icon = "fas fa-flask"
   label = "Preprints / under review"

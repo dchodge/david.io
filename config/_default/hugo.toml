@@ -95,3 +95,11 @@ target = '$1'
   [caches.assets]
     dir = ":resourceDir/_gen"
     maxAge = "720h"
+
+# Pass LaTeX through Goldmark untouched so MathJax can render it
+# (pages opt in with `math: true` in their front matter).
+[markup.goldmark.extensions.passthrough]
+enable = true
+[markup.goldmark.extensions.passthrough.delimiters]
+block = [['$$', '$$'], ['\[', '\]']]
+inline = [['$', '$'], ['\(', '\)']]
