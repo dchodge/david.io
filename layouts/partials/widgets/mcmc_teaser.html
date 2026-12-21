@@ -1,0 +1,29 @@
+{{/* "12 Days of MCMC" coming-soon sign. Twelve shut doors with their opening dates.
+     Rendered only while no post in the series is published; after that the section hides
+     itself (the theme always draws the section wrapper, so it's hidden by id). */}}
+{{- $st := .page -}}
+{{- $live := where site.RegularPages "Params.categories" "intersect" (slice "12 Days of MCMC") -}}
+{{- if $live -}}
+<style>#{{ .hash_id }}{display:none}</style>
+{{- else -}}
+{{- $start := time.AsTime $st.Params.start -}}
+{{- $gifts := slice "🍐" "🕊️" "🐔" "🐦" "💍" "🪿" "🦢" "🥛" "💃" "🤸" "🎶" "🥁" -}}
+<nav class="mcmc-cal mcmc-teaser" aria-label="12 Days of MCMC: coming soon">
+  <div class="mcmc-cal-head">
+    <span class="mcmc-cal-title">🎄 12 Days of MCMC</span>
+    <span class="mcmc-cal-sub">coming soon · first door opens {{ $start.Format "2 January" }}</span>
+  </div>
+  <p class="mcmc-teaser-blurb">Twelve MCMC samplers, one a day from Christmas Day to 5 January, each explained with Santa, a 1978 flu outbreak and a simulation you can drive yourself. Which sampler is behind each door stays a surprise until the morning it opens.</p>
+  <ol class="mcmc-cal-doors">
+  {{- range $i, $gift := $gifts }}
+    <li class="mcmc-door is-shut">
+      <span class="mcmc-door-inner" title="Day {{ add $i 1 }}: opens {{ ($start.AddDate 0 0 $i).Format "2 Jan" }}">
+        <span class="mcmc-door-n">{{ add $i 1 }}</span>
+        <span class="mcmc-door-gift" aria-hidden="true">{{ $gift }}</span>
+        <span class="mcmc-door-name">opens {{ ($start.AddDate 0 0 $i).Format "2 Jan" }}</span>
+      </span>
+    </li>
+  {{- end }}
+  </ol>
+</nav>
+{{- end -}}
