@@ -1,0 +1,41 @@
+# Daily rebuild of the live site (Vercel) so future-dated posts, such as the
+# "12 Days of MCMC" series, go live on their date without anyone pushing.
+#
+# Preferred: a Vercel Deploy Hook. Create one in Vercel (Project > Settings >
+# Git > Deploy Hooks, branch "main") and save its URL as the repository secret
+# VERCEL_DEPLOY_HOOK. Without that secret, during the series (25 Dec to 6 Jan)
+# the job pushes an empty commit to main instead, which also makes Vercel rebuild.
+name: Daily Vercel rebuild
+
+on:
+  schedule:
+    - cron: "15 6 * * *"   # 06:15 UTC = 07:15 Berlin, just after the 07:00 post time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    env:
+      HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+    steps:
+      - name: Trigger the Vercel deploy hook
+        if: ${{ env.HOOK != '' }}
+        run: curl -fsS -X POST "$HOOK"
+
+      - name: Fallback during the series, push an empty commit
+        if: ${{ env.HOOK == '' }}
+        run: |
+          md=$(date -u +%m%d)
+          if [ "$md" -ge 1225 ] || [ "$md" -le 0106 ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            git clone --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo
+            cd repo
+            git config user.name "github-actions[bot]"
+            git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Daily rebuild $(date -u +%F)"
+            git push
+          else
+            echo "Outside the series and no deploy hook set: nothing to do."
+          fi
