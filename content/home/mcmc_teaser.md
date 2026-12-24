@@ -1,7 +1,7 @@
 +++
-# "Coming soon" sign for the 12 Days of MCMC: a shut advent calendar on the home page.
-# It shows only while no post in the series is published, so it disappears by itself
-# when Day 1 goes live on 25 December. Nothing to remove afterwards.
+# "12 Days of MCMC" advent calendar on the home page. All doors shut before
+# 25 December; each day's rebuild opens that day's door. Set active = false to
+# take it down once the season is over.
 widget = "mcmc_teaser"
 headless = true
 active = true

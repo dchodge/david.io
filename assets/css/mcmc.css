@@ -279,9 +279,6 @@ body.dark .mcmc-door.is-open .mcmc-door-inner { box-shadow: 2px 2px 0 #62c98f; }
 .mcmc-door.is-bonus .mcmc-door-inner { flex-direction: row; align-items: center; justify-content: center; gap: 0.6rem; min-height: 0; padding: 0.4rem; }
 .mcmc-door.is-bonus .mcmc-door-gift { margin: 0; }
 
-/* ---------- home-page "coming soon" calendar (before Day 1) ---------- */
+/* ---------- home-page calendar ---------- */
 .mcmc-teaser { margin: 0; }
 .mcmc-teaser-blurb { font-family: "Nunito", sans-serif; font-size: 0.95rem; margin: 0 0 0.6rem; }
-.mcmc-teaser-top { display: grid; grid-template-columns: 1fr minmax(0, 360px); gap: 0.4rem 1.2rem; align-items: start; margin-bottom: 0.6rem; }
-@media (max-width: 720px) { .mcmc-teaser-top { grid-template-columns: 1fr; } }
-.mcmc-teaser-fig { margin: 0; }

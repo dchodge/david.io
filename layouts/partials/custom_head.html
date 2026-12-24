@@ -16,7 +16,7 @@
 
 {{/* "12 Days of MCMC" widgets, sections, gift tags and calendar: load their stylesheet
      only on pages that use them. */}}
-{{- if or (.HasShortcode "mcmc-widget") (.HasShortcode "mcmc-section") (.HasShortcode "mcmc-gift") (in .Params.categories "12 Days of MCMC") (and .IsHome (not (where site.RegularPages "Params.categories" "intersect" (slice "12 Days of MCMC")))) -}}
+{{- if or (.HasShortcode "mcmc-widget") (.HasShortcode "mcmc-section") (.HasShortcode "mcmc-gift") (in .Params.categories "12 Days of MCMC") .IsHome -}}
 {{- $css := resources.Get "css/mcmc.css" | minify | fingerprint -}}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}">
 {{- end }}
