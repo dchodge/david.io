@@ -19,15 +19,15 @@ math: true
 
 *On the first day of Christmas, my sampler gave to me: a Santa hopping house to house.*
 
-For Christmas this year I'm explaining twelve MCMC samplers, one for each of the twelve days of Christmas, from Christmas Day to 5 January. Think of it as a calendar where every door hides a sampler (more fun than it sounds, I promise). Which sampler is behind each door stays a surprise until the morning it opens.
+For Christmas this year I'm explaining twelve MCMC samplers, one for each of the twelve days of Christmas, from Christmas Day to 5 January. Think of it as a calendar where every door hides a sampler (more fun than it sounds, I promise!). Which sampler is behind each door stays a surprise until the morning it opens....
 
-Every post follows the same recipe, so dip in wherever you like: the motivation, the method, a simulation you drive yourself, an implementation in R and Python, the diagnostics to watch, the results, a running benchmark, and a discussion of when to use it. To keep it fair, every sampler delivers to the same towns. By Day 12 you should be able to look at a posterior and have a gut feeling for which Santa to send in.
+Every post follows the same recipe, so dip in wherever you like: the motivation, the method, a simulation you drive yourself, an implementation in R and Python, the diagnostics to watch, the results, a running benchmark, and a discussion of when to use it. To keep it fair, every sampler delivers to the same towns (or posteriors). By Day 12 you should be able to look at a posterior and have a gut feeling for which Santa to send in.
 
 {{< mcmc-gift to="anyone with a handful of parameters and a likelihood they can evaluate but not differentiate" from="Metropolis, Rosenbluth, Rosenbluth, Teller & Teller (1953), generalised by Hastings (1970)" inside="random hops and a list, checked twice" batteries="No" assembly="Yes: one step size, chosen by you" >}}
 
 {{< mcmc-section tag="Motivation" title="Santa's map" teaser="A 1978 flu outbreak, two parameters, and one very annoying integral." open="true" >}}
 
-It's flu season, so let's start with flu. In January 1978, a few weeks into the new term, influenza swept through a boarding school in the north of England. Of 763 boys, 512 ended up in bed, and the school doctor wrote down how many were in bed each day ([BMJ, 1978](https://doi.org/10.1136/bmj.1.6112.586)). It has since become the "hello world" of epidemic model fitting, and it will be our home town for all twelve days.
+It's flu season, so let's start with flu. In January 1978, a few weeks into the new term, influenza swept through a boarding school in the north of England. Of 763 boys, 512 ended up in bed, and the school doctor wrote down how many were in bed each day ([BMJ, 1978](https://doi.org/10.1136/bmj.1.6112.586)). It has since become a popular dataset for epidemic model fitting, and it will be our home town for all twelve days.
 
 The model is a plain SIR: boys are **S**usceptible, **I**nfected (in bed), or **R**ecovered.
 
@@ -43,13 +43,13 @@ There are two parameters: the transmission rate $\beta$ and the recovery rate $\
 
 ### Enter Santa
 
-The single best-fitting $(\beta, \gamma)$ isn't enough. What we actually want is *every* pair that explains the outbreak reasonably well, and how well each one does. That whole spread of plausible values is the posterior, and it's what gives us honest uncertainty on $R_0$.
+The single best-fitting $(\beta, \gamma)$ isn't enough. What we actually want is *every* pair that explains the outbreak reasonably well, and how well each pair does. That whole spread of plausible values is the posterior, and it's what gives us honest uncertainty on $R_0$.
 
 With two parameters you can draw it as a map: $\beta$ along the bottom, $\gamma$ up the side. Every point on the map is one possible version of the 1978 epidemic. Some points fit the data beautifully, most are hopeless.
 
 Now picture that map as a town on Christmas Eve. Every point is a **house**. The number of **well-behaved children** inside is how well that $(\beta, \gamma)$ explains the data, nudged by the prior (how plausible we thought it was before seeing any data). The house at Figure 1's "about right" guess is packed with angels. The "too slow" and "too big" houses are full of little horrors.
 
-Santa's job is our job. He can't see the whole town at once, but he can land on any roof and check his list for that one house. An MCMC sampler is a flight plan: a rule for hopping from house to house so that, by morning, the time Santa has spent in each part of town is proportional to how many good children live there. Plot every roof he landed on and you've drawn the posterior. Every day of this series is a different Santa with a different flight plan.
+Santa's job is our job, he can't see the whole town at once, but he can land on any roof and check his list for that one house. An MCMC sampler is a rule for hopping from house to house so that, by morning, the time Santa has spent in each part of town is proportional to how many good children live there. Plot every roof he landed on and you've drawn the posterior! Every day of this series is a different Santa with a different flight plan.
 
 | In the town | In the statistics |
 |---|---|
@@ -65,11 +65,11 @@ $$
 \pi(\theta \mid y) = \frac{p(y \mid \theta)\, p(\theta)}{p(y)}, \qquad p(y) = \int p(y \mid \theta)\, p(\theta)\, d\theta
 $$
 
-That denominator means counting every good child in the world. Full disclosure: with only two parameters I can cheat and knock on every door on a grid, which is how the background of the simulation below is drawn. That stops working fast. At a modest 100 grid points per parameter, a 10-parameter model needs $10^{20}$ ODE solves. Real Santas don't get a census.
+That denominator means counting every good child in the world. Full disclosure: with only two parameters I can cheat and knock on every door on a grid, which is how the background of the simulation below is drawn. That stops working fast. At a modest 100 grid points per parameter, a 10-parameter model needs $10^{20}$ ODE solves. (But real Santas don't get a census.)
 
 ### Five towns
 
-This friendly town is home, but a sampler that only works on friendly posteriors isn't much use. So every Santa in the series also delivers to four harder towns, the same four every day:
+This friendly town is home, but a sampler that only works on friendly posteriors has limited use. So every Santa in the series also delivers to four harder towns, the same four every day:
 
 {{< figure src="fig0-gardens.svg" alt="The five towns: Home town, The Long Lane, Candy Cane Lane, The Wreath, Two Villages" caption="**Figure 2.** The five towns. Darker green = more well-behaved children. The two real ones come from the flu outbreak; the three wild ones are standard stress tests." >}}
 
@@ -92,7 +92,7 @@ Random-walk Metropolis (Metropolis *et al.*, 1953; Hastings, 1970) is the simple
 $$\alpha = \min\left(1, \frac{p(y \mid \theta')\, p(\theta')}{p(y \mid \theta_i)\, p(\theta_i)}\right)$$
 4. Decide: move with probability $\alpha$; otherwise stay put, and *count the current house again*.
 
-If the new house is nicer, Santa always goes. If it's naughtier he sometimes goes anyway, with probability given by the ratio (Santa is generous). And because the check is a *ratio*, the nasty $p(y)$ cancels. Santa only ever compares two houses on his list, so he never needs the census.
+If the new house is nicer, Santa always visits. If it's naughtier he sometimes visits anyway, with probability given by the ratio (Santa sees the good in people!). And because the check is a *ratio*, the nasty $p(y)$ cancels. Santa only ever compares two houses on his list, so he doesn't need a global census of niceness.
 
 {{< mcmc-end >}}
 
@@ -170,8 +170,8 @@ What to watch for with this sampler:
 
 - Treat the acceptance rate as a symptom to read. The textbook optimum of 0.234 is the high-dimensional limit (Roberts, Gelman & Gilks, 1997). In one or two dimensions it's nearer 0.35–0.45, which is where our "about right" Santa lands. Theory says the best step is roughly $2.38/\sqrt{d}$ times the posterior standard deviation. Which would be lovely if you knew the posterior standard deviation before sampling it.
 - A smooth trace can still be unconverged. The tiny-hop Santa's trace looks calm, but it hasn't explored anything, so check the ESS as well as the picture.
-- **One sleigh can't tell you it's lost: meet the Rudolph check.** Never send Santa out alone. Run at least four sleighs (four chains) from scattered houses and compare them. $\hat{R}$ (Gelman & Rubin, 1992; Vehtari *et al.*, 2021) compares the spread *between* sleighs with the spread *within* each one. If they're all exploring the same town, it sits at about 1. If one sleigh is off on its own, nose pointing somewhere else, that's Rudolph, and $\hat{R}$ lights up. Worry above 1.01, for every parameter.
-- Always drop the burn-in, the trek in from the starting house (the default is the first half of the chain).
+- **One sleigh can't tell you it's lost: meet the Rudolph check.** Never send Santa out alone. Run at least four sleighs (four chains) from scattered houses and compare them. $\hat{R}$ (Gelman & Rubin, 1992; Vehtari *et al.*, 2021) compares the spread *between* sleighs with the spread *within* each one. If they're all exploring the same town, it sits at about 1. If one sleigh is off on its own, nose pointing somewhere else, that's Rudolph, and $\hat{R}$ lights up. $\hat{R}$ should be below 1.01 for every parameter, or else worry.
+- Always drop the burn-in, the trek in from the starting house (the default is the first half of the chain) as santa could start in a really naughty region where, relatively speaking, no one deserved presents.
 - Thinning doesn't fix a sticky chain. It saves memory, but it can't put back information Santa never collected.
 
 {{< figure src="fig4-rudolph.svg" alt="Trace plots of four chains: agreeing in the home town, disagreeing in Two Villages" caption="**Figure 4.** The Rudolph check. Four sleighs, scattered starts, 22,000 iterations each. In the home town they're indistinguishable and R̂ = 1.00. In Two Villages the red sleigh spends almost the whole night in the small village while the others stay in the big one: Rudolph, and R̂ = 1.32. Any one of those sleighs on its own would have looked perfectly happy." >}}
@@ -218,7 +218,7 @@ In the home town that's roughly one useful draw in every nine evaluations. On th
 
 {{< mcmc-section tag="Discussion" title="When to use it (and when not)" teaser="Where this Santa shines, where it gets hopelessly lost, and a hint about tomorrow." >}}
 
-Random-walk Metropolis is worth reaching for when you have a handful of parameters, a likelihood you can evaluate but not differentiate (agent-based models, models with discrete jumps), and you want something you can write and debug in five minutes. It's also the honest baseline to compare fancier samplers against.
+Random-walk Metropolis is worth using when you have a handful of parameters, a likelihood you can evaluate but not differentiate (agent-based models, models with discrete jumps), and you want something you can write and debug in five minutes. It's also the honest baseline to compare fancier samplers against (which we'll see in days to come).
 
 Where Santa struggles:
 
