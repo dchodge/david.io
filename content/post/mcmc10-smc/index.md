@@ -10,7 +10,7 @@ tags:
 - 12 Days of MCMC
 categories:
 - 12 Days of MCMC
-date: "2027-01-03T07:00:00+01:00"
+date: "2027-01-03T00:00:00+01:00"
 lastmod: "2027-01-03T07:00:00+01:00"
 featured: false
 draft: false

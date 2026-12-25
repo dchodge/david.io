@@ -1,22 +1,19 @@
 # Daily rebuild of the live site (Vercel) so future-dated posts, such as the
-# "12 Days of MCMC" series, go live on their date without anyone pushing.
+# "12 Days of MCMC" series (dated 00:00 Berlin time), go live on their date
+# without anyone pushing.
 #
-# Preferred: a Vercel Deploy Hook. Create one in Vercel (Project > Settings >
-# Git > Deploy Hooks, branch "main") and save its URL as the repository secret
-# VERCEL_DEPLOY_HOOK. Without that secret, during the series (25 Dec to 6 Jan)
-# the job pushes an empty commit to main instead, which also makes Vercel rebuild.
+# GitHub often starts scheduled jobs hours late, or drops them, so this tries
+# every hour. The first run on a given Berlin date rebuilds the site; the rest
+# see that and do nothing.
+#
+# Without the secret VERCEL_DEPLOY_HOOK, the empty "Daily rebuild" commit pushed
+# here is what makes Vercel rebuild. With it (Vercel > Project > Settings > Git >
+# Deploy Hooks, branch "main"), the hook is called as well.
 name: Daily Vercel rebuild
 
 on:
-  # GitHub often runs scheduled jobs hours late, so try several times each
-  # morning; once one has rebuilt the site that day, the rest do nothing.
   schedule:
-    - cron: "5 6 * * *"    # 07:05 Berlin, just after the 07:00 post time
-    - cron: "35 6 * * *"
-    - cron: "10 7 * * *"
-    - cron: "40 7 * * *"
-    - cron: "20 8 * * *"
-    - cron: "0 10 * * *"
+    - cron: "5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -31,25 +28,22 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+      TZ: Europe/Berlin
     steps:
-      - name: Trigger the Vercel deploy hook
-        if: ${{ env.HOOK != '' }}
-        run: curl -fsS -X POST "$HOOK"
-
-      - name: Fallback during the series, push an empty commit
-        if: ${{ env.HOOK == '' }}
+      - name: Rebuild once per Berlin day during the series
         run: |
-          md=$(date -u +%m%d)
-          if [ "$md" -ge 1225 ] || [ "$md" -le 0106 ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then
-            git clone --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo
-            cd repo
-            git config user.name "github-actions[bot]"
-            git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-            if [ "${{ github.event_name }}" = schedule ] && git log -1 --format=%s | grep -qx "Daily rebuild $(date -u +%F)"; then
-              echo "Already rebuilt today."; exit 0
-            fi
-            git commit --allow-empty -m "Daily rebuild $(date -u +%F)"
-            git push
-          else
-            echo "Outside the series and no deploy hook set: nothing to do."
+          today=$(date +%F); md=$(date +%m%d)
+          manual=${{ github.event_name == 'workflow_dispatch' }}
+          if [ "$manual" != true ] && [ "$md" -lt 1225 ] && [ "$md" -gt 0106 ]; then
+            echo "Outside the series: nothing to do."; exit 0
           fi
+          git clone --depth 30 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo
+          cd repo
+          if [ "$manual" != true ] && git log --format=%s | grep -qx "Daily rebuild $today"; then
+            echo "Already rebuilt today."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Daily rebuild $today"
+          git push
+          if [ -n "$HOOK" ]; then curl -fsS -X POST "$HOOK" >/dev/null; fi
