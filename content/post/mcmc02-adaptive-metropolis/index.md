@@ -19,15 +19,15 @@ math: true
 
 *On the second day of Christmas, my sampler gave to me: a Santa who learns as he flies, and a Santa hopping house to house.*
 
-[Yesterday's Santa](/post/mcmc01-random-walk-metropolis/) got there, but only because I told him how far to hop. Pick the wrong step size and he either crawled or sulked on one roof. And on the Long Lane, where all the good children live along one long thin street, his round hops mostly landed in people's gardens. He managed one useful draw in every 140 evaluations.
+[Yesterday's Santa](/post/mcmc01-random-walk-metropolis/) got there, but only because I told him how far to hop between houses. But if I picked the wrong step size, he either crawled or sulked on one roof. And on the Long Lane posterior, where all the good children live along one long thin street, his round hops mostly landed in people's gardens, not giving any kids presents.
 
-Today's Santa does his own tuning. As he flies, he keeps notes on where he's been (he does love a list) and uses them to learn how far to hop and in which direction. It's still the same hop-and-check Santa underneath, just one who pays attention.
+Today's Santa does his own tuning. As he flies, he keeps notes on where he's been (he does love a list) and uses them to learn how far to hop and in which direction. It's still the same hop-and-check Santa underneath, just now he's paying more attention to where he's been previusly.
 
 {{< mcmc-gift to="anyone who's tired of tuning step sizes by hand (so, everyone)" from="Haario, Saksman & Tamminen (2001)" inside="a random-walk Santa who learns how far, and in which direction, to hop" batteries="No" assembly="Almost none: any starting step size will do" >}}
 
 {{< mcmc-section tag="Motivation" title="Hand-tuning doesn't scale" teaser="One step size was fiddly. Fifty, plus all their correlations, is a full-time job." open="true" >}}
 
-Tuning one step size for two parameters by trial and error is fine on a quiet afternoon. But a real model might have 20 or 50 parameters, each on its own scale, many of them correlated. Getting a random-walk proposal right then means choosing a whole covariance matrix: 1,275 numbers for 50 parameters. Nobody does that by hand.
+Tuning one step size for two parameters by trial and error is fine on a quiet afternoon. But a real model might have 20 or 50 parameters, each on its own scale, with many of them correlated. Getting a simple random-walk proposal right then means choosing a whole covariance matrix: 1,275 numbers for 50 parameters; aint' nobody got time for that.
 
 The Long Lane shows why direction matters as well as distance. Fit the SIR model to the first five days of the boarding-school outbreak and the data tell you how fast cases are growing, roughly $\beta - \gamma$, but not how big the epidemic will get. Fast spread with fast recovery and slow spread with slow recovery both match the first five days. So the posterior is a ridge with a β–γ correlation of 0.98. A round hop only stays on it if it's tiny, and tiny hops take forever to walk the length of the ridge.
 
@@ -174,7 +174,7 @@ Same rules as [Day 1](/post/mcmc01-random-walk-metropolis/): four sleighs, 22,00
 | Day 1: Random-walk Metropolis | 109 | 7 | ✗ | 4 | ✗ |
 | Day 2: Adaptive Metropolis | 110 | **107** | ✗ | ✗ | ✗ |
 
-The home town is a tie. That's expected, since there's nothing much to learn there except the step size, and I'd already given that to the Day 1 Santa for free.
+The home town is a tie. Which is expected since there's nothing much to learn there except the step size, and I'd already given that to the Day 1 Santa for free.
 
 On the Long Lane the adaptive Santa is 15 times better, with no tuning at all. This is the realistic case, and the most relevant one for infectious disease models fitted early in an outbreak.
 
@@ -186,7 +186,7 @@ So learning the shape is a big win whenever the posterior is roughly elliptical,
 
 {{< mcmc-section tag="Discussion" title="When to use it (and when not)" teaser="The sensible default for gradient-free models, plus where it runs out of road." >}}
 
-If you'd otherwise use a random-walk sampler, use an adaptive one. It's the same cost per iteration, there's almost nothing to tune, and it copes with parameters on wildly different scales. It still needs no gradients, so it works for agent-based models, ODE models without sensitivity equations, and anything with a likelihood that's awkward to differentiate. It's the workhorse behind a lot of infectious disease fitting code.
+If you're thinking of using a random-walk sampler, then just use an adaptive one. It's the same cost per iteration, there's almost nothing to tune, and it copes with parameters on wildly different scales. It still needs no gradients, so it works for agent-based models, ODE models without sensitivity equations, and anything with a likelihood that's awkward to differentiate. It's the workhorse behind a lot of infectious disease fitting code.
 
 Where it runs out of road:
 
