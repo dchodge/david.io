@@ -19,9 +19,9 @@ math: true
 
 *On the third day of Christmas, my sampler gave to me: a Santa on one street at a time, a Santa who learns as he flies, and a Santa hopping house to house.*
 
-The first two Santas had the same basic routine: [pick a house nearby](/post/mcmc01-random-walk-metropolis/), check the list, and sometimes refuse to go. [Yesterday's](/post/mcmc02-adaptive-metropolis/) got cleverer about *which* house to pick, but he still wasted a third or more of his hops on houses he then turned down.
+The first two Santas had the same basic routine: [pick a house nearby](/post/mcmc01-random-walk-metropolis/), check the list, and decide if they want to go. [Yesterday's](/post/mcmc02-adaptive-metropolis/) got cleverer about *which* house to pick, but he still wasted a third or more of his hops on houses he then turned down.
 
-Today's Santa never turns anything down. He gives up flying in any direction he likes and sticks to one street at a time, first east–west, then north–south. In exchange, the elves have already been down that street. They know how many good children live in every house on it, and they send him straight to one, chosen in proportion. There are no proposals and no rejections, so the acceptance rate is 100%.
+Today's Santa never turns anything down. He gives up flying in any direction he likes and sticks to one street at a time; east–west, or north–south. In exchange, the elves have already been down that street. They know how many good children live in every house on it, and they send him straight to one, chosen proportionally. There are no proposals and no rejections and the acceptance rate is 100%.
 
 If you learned Bayesian statistics with BUGS or JAGS, this is the sampler that was doing most of the work behind the scenes.
 
@@ -29,7 +29,7 @@ If you learned Bayesian statistics with BUGS or JAGS, this is the sampler that w
 
 {{< mcmc-section tag="Motivation" title="Why bother rejecting anything?" teaser="Two parameters are hard together. One at a time, they're easy." open="true" >}}
 
-Sampling $\beta$ and $\gamma$ *together* from the posterior is hard, which is why we've needed proposals and list-checking. But hold one of them fixed and the problem shrinks to a single dimension. Fix $\gamma = 0.45$, say, and ask: given that recovery rate, which transmission rates fit the boarding-school data? That question has only one dimension, and those are easy.
+Sampling $\beta$ and $\gamma$ *together* from the posterior is hard, which is why we've needed proposals and list-checking. But hold one of them fixed and the problem shrinks to a single dimension. Fix $\gamma = 0.45$, say, and ask: given that recovery rate, which transmission rates fit the boarding-school data? That question has only one dimension which are always going to be much easier.
 
 On Santa's map, fixing $\gamma$ means flying along one east–west street. The distribution of good children along that street is the **full conditional** $\pi(\beta \mid \gamma, y)$. Gibbs sampling just alternates between streets:
 
@@ -123,7 +123,7 @@ def gibbs(log_post, init, lower, upper, n_iter, K=100, rng=np.random.default_rng
 
 `log_post` is exactly the same function as on Day 1, and `lower`/`upper` need to cover everywhere the posterior has real mass: Santa can't land on a street the elves didn't walk.
 
-Infectious disease modelling does have one famous case where the elves are free. Take a *stochastic* SIR model and pretend you know every infection and recovery time. With Gamma priors, both conditionals are Gamma:
+Infectious disease modelling does have one case where the elves are free. Take a *stochastic* SIR model and pretend you know every infection and recovery time. With Gamma priors, both conditionals are Gamma:
 
 $$
 \beta \mid \cdot \sim \text{Gamma}\left(a_\beta + n_I,\ b_\beta + \int_0^T \frac{S(t)\,I(t)}{N}\,dt\right), \qquad
@@ -143,9 +143,9 @@ In R, JAGS (via `rjags`) and `nimble` build a Gibbs sampler for you automaticall
 - **Correlation is Gibbs's kryptonite.** The streets always run along the parameter axes. If the posterior lies diagonally, each conditional is narrow and Santa moves in tiny steps. The rule of thumb is that the cost goes up roughly like $1/(1-\rho^2)$, which is about 25 times worse at $\rho = 0.98$.
 - Fix it by rotating the town. Swap $\beta$ for the growth rate $r = \beta - \gamma$, the quantity the early data actually pin down, and the ridge lines up with a street. On the Long Lane, Gibbs on $(r, \gamma)$ gets 636 effective draws per 1,000 sweeps instead of 20, a 30-fold gain for one line of algebra. **Blocking**, updating correlated parameters together, does the same job when you can't find a nice reparameterisation.
 - A 100% acceptance rate is not a health check. Gibbs accepts everything by construction, even when it's barely moving. As ever, check the ESS and the traces.
-- A wrong conditional fails silently. Derive one full conditional incorrectly and the sampler still runs happily, with lovely traces, and converges confidently to the wrong answer. Test it on simulated data where you know the truth, or against a grid, before you trust it.
+- A wrong conditional fails silently. Derive one full conditional incorrectly and the sampler still runs happily, with lovely traces, and converges confidently to the wrong answer. Test it on simulated data where you know the truth!
 - Griddy Gibbs is only as good as its grid. Too few doors blurs the profile (try "Lazy elves" in the simulation), and a grid that doesn't cover the whole street cuts off the posterior's tails. The widget's grid is fixed to each town's bounds, which is fine for a demo but risky in a real model.
-- Rare crossings can fool one sleigh, though four will usually show them up. In Two Villages, Gibbs sleighs *can* cross, along that one street halfway between the villages, but only once every thousand-odd sweeps. A single sleigh watched for a while looks settled wherever it happens to be. Four sleighs from scattered starts (Figure 3) spend visibly different fractions of the night in each village, and the [Rudolph check](/post/mcmc01-random-walk-metropolis/#convergence-gotchas) gives a mild red nose: $\hat{R} = 1.03$. Mild is the dangerous kind, because it's tempting to round 1.03 down to "fine", but here it means the 30/70 split is still badly estimated after 20,000 sweeps.
+- Rare crossings can fool one sleigh, though four will usually show them up. In Two Villages, Gibbs sleighs can cross, along that one street halfway between the villages, but only once every thousand-odd sweeps. A single sleigh watched for a while looks settled wherever it happens to be. Four sleighs from scattered starts (Figure 3) spend visibly different fractions of the night in each village, and the [Rudolph check](/post/mcmc01-random-walk-metropolis/#convergence-gotchas) gives a mild red nose: $\hat{R} = 1.03$. Mild is the dangerous kind, because it's tempting to round 1.03 down to "fine", but here it means the 30/70 split is still badly estimated after 20,000 sweeps.
 
 {{< figure src="fig3-rudolph.svg" alt="Four Gibbs chains in Two Villages, occasionally jumping between them" caption="**Figure 3.** Four Gibbs sleighs in Two Villages (same scattered starts as the scoreboard). Each jump between villages is a single east–west move along the street halfway between them. The jumps are real but rare, so the sleighs disagree about how much time each village deserves, and R̂ = 1.026." >}}
 
@@ -176,7 +176,7 @@ Same rules as [Day 1](/post/mcmc01-random-walk-metropolis/). One Gibbs iteration
 | Day 2: Adaptive Metropolis | 110 | 107 | ✗ | ✗ | ✗ |
 | Day 3: Gibbs (griddy, K = 100) | 4.1 | 0.1 | ✗ | 4.3 | ✗ |
 
-That looks like a disaster, but the cost is all in the elves' bill. If the elves were free, as with conjugate conditionals, the right measure would be effective draws per 1,000 *sweeps*:
+That bad, but the cost is all in the elves' bill. If the elves were free, as with conjugate conditionals, the right measure would be effective draws per 1,000 *sweeps*:
 
 | If the elves were free | Home town | Long Lane | Candy Cane Lane | Wreath | Two Villages |
 |---|---|---|---|---|---|
@@ -211,7 +211,7 @@ Look elsewhere when:
 
 The textbooks lean on Gibbs because the 1990s were built on BUGS, and for conjugate models it's wonderful. Most infectious disease models today are ODEs or simulators with tangled, correlated parameters, so Gibbs survives mainly as a component inside bigger samplers.
 
-So, three Santas in and Two Villages still hasn't been cracked. Whether tomorrow's Santa manages it... no peeking.
+So, three Santas in and Two Villages still hasn't been cracked. Let's see if we can find something tomorrow which manages to explore it...
 
 {{< mcmc-end >}}
 
