@@ -19,11 +19,9 @@ math: true
 
 *On the fourth day of Christmas, my sampler gave to me: a Santa who paces out the street, a Santa on one street at a time, a Santa who learns as he flies, and a Santa hopping house to house.*
 
-[Yesterday's Santa](/post/mcmc03-gibbs-sampling/) never turned a house down, which was lovely, but the elves charged by the door. To send him anywhere they had to knock on every house along the street first: 200 model runs for every sweep, in a town where [Day 1's Santa](/post/mcmc01-random-walk-metropolis/) got by on one.
+[Yesterday's Santa](/post/mcmc03-gibbs-sampling/) did Gibbs sampling. He flew one street at a time, first east–west with $\gamma$ fixed, then north–south with $\beta$ fixed, and on each street the elves sent him straight to a house, picked in proportion to how many good children lived there. He never turned a house down. But our SIR model has no formula for how the good children are spread along a street, so before every move the elves had to find out by knocking on 100 doors, running the model once at each. That's 200 model runs for every sweep, in a town where [Day 1's Santa](/post/mcmc01-random-walk-metropolis/) got by on one; it was too inefficient.
 
-Today's Santa keeps the one-street-at-a-time idea and lets the elves go home. He doesn't need a map of the whole street, only a rough idea of where the good part of it starts and ends, and he can find that out himself by walking until the houses get bad. It costs him about six model runs a move.
-
-He also never needs to be told how far to hop, because he works it out afresh on every move.
+Today's Santa keeps the one-street-at-a-time idea and lets the elves go home. He doesn't need a map of the whole street, just a rough idea of where the good part of it starts and ends, and he can find that out himself by walking until the houses get bad. Doing this costs him about six model runs a move. He also never needs to be told how far to hop, because he works it out fresh on every move.
 
 {{< mcmc-gift to="anyone with a few awkward parameters and no patience for tuning" from="Neal (2003), from an idea in physics (Swendsen & Wang, 1987)" inside="a random height under Santa's house, then any house at least that good, chosen evenly" batteries="No" assembly="Barely: one width w, and almost any value works" >}}
 
@@ -31,14 +29,14 @@ He also never needs to be told how far to hop, because he works it out afresh on
 
 Everything today rests on one idea. Picture each house on the street with its good children's presents stacked up outside: the better the house, the taller the stack. Now throw a dart that lands evenly at random *somewhere in all those presents*. Which house did it land at? Tall stacks catch more darts, so the house is drawn exactly in proportion to how good it is, which is the posterior.
 
-So drawing from the posterior is the same as picking a point evenly under its curve. That's still hard to do in one go, but it splits into two easy halves, Gibbs-style:
+So drawing from the posterior is the same as picking a point evenly under its curve. That's still hard to do in one go, but the slice sampler splits this into two easy halves, Gibbs-style:
 
 1. Given the house, pick a height: choose a level $y$ evenly between the ground and the top of Santa's current stack.
 2. Given the height, pick a house: choose evenly among *every* house whose stack reaches at least $y$. That set of houses is the **slice**.
 
 Alternate the two and you're sampling the posterior. Nothing is rejected, and there's no step size: the slice is wide when Santa's somewhere spacious and narrow when he's somewhere tight, so his moves size themselves automatically.
 
-The hard part is step 2, because nobody hands Santa a list of which houses are in the slice. Finding it is where the cleverness goes.
+The hard part is step 2, because nobody hands Santa a list of which houses are in the slice. Finding it is where it get's clever.
 
 {{< mcmc-end >}}
 
@@ -56,7 +54,7 @@ As always, $\pi$ only needs to be known up to a constant, because it's compared 
 
 For step 2, Neal (2003) gave a recipe that needs nothing but evaluations of $\log\pi$ (Figure 1):
 
-1. Lay down an interval of width $w$ around Santa's house, at a random offset.
+1. Lay down an interval of width $w$ around Santa's house with a random offset.
 2. Step out: while the left end is still inside the slice ($\log\pi > \log y$), move it left by $w$, and the same on the right. Stop when both ends are outside, or after $m$ steps in total.
 3. Shrink: pick a house evenly from the interval. If it's in the slice, go there. If not, it becomes the new end of the interval on that side of Santa, and try again.
 
@@ -167,10 +165,10 @@ You've probably used a slice sampler without knowing it. JAGS uses slice samplin
 
 {{< figure src="fig2-width.svg" alt="ESS per 1,000 model runs against w for slice sampling and against step size for random-walk Metropolis" caption="**Figure 2.** How fussy is each Santa about his one setting? Random-walk Metropolis (red) is within 2× of its best only for step sizes from about 0.05 to 0.1. Slice sampling (green) is within 2× of its best for any $w$ from 0.05 to 5, a hundredfold range. At its very best, the random walk is still a bit cheaper: 97 against 74." >}}
 
-- A bad $w$ makes the sampler slow without making it wrong, and the cost tells you which way it's off. If the average number of runs per move creeps up, look at what they're spent on. Lots of steps out means $w$ is too small; lots of misses means it's too big. A common fix is to set $w$ to the typical distance moved during burn-in, then freeze it. Keep adapting forever and, as on Day 2, the guarantees go out of the window.
+- A bad $w$ makes the sampler slow without making it wrong, but the cost can tell you which way it's off. If the average number of runs per move creeps up, look at what they're spent on. Lots of steps out means $w$ is too small; lots of misses means it's too big. A common fix is to set $w$ to the typical distance moved during burn-in, then freeze it. Keep adapting forever and, as on Day 2, the guarantees go out of the window.
 - Correlation still hurts. It's one street at a time again, so the Long Lane gives the same staircase as Gibbs: 23 effective draws per 1,000 sweeps, against 894 in the home town. Reparameterise ($\beta - \gamma$ instead of $\beta$), or slice along directions other than the axes.
 - **Two Villages gets stuck, but the check catches it.** Stepping out stops at the first house outside the slice, and between the villages there's nothing but frozen lake. Each sleigh stays in the village it started in (Figure 3). This time the [Rudolph check](/post/mcmc01-random-walk-metropolis/#convergence-gotchas) lights up: three sleighs in one village and one in the other gives $\hat{R} = 4.6$. Widening $w$ to 10 lets the interval occasionally leap the lake, but only five times in 20,000 sweeps.
-- The step-out budget can bite. With a tiny $w$ and a small $m$ the interval never reaches the edge of the slice. The result is still correct, but the moves get small, and the traces look like Day 1's timid Santa. Leaving out $m$ altogether is worse: with an improper or very flat posterior, stepping out never ends.
+- The step-out budget can bite. With a tiny $w$ and a small $m$ the interval never reaches the edge of the slice. The result is still correct, but the moves get small, and the traces look like Day 1's timid Santa. 
 - Every slice move is "accepted", so a 100% acceptance rate tells you nothing. Watch the ESS and the runs per move instead.
 
 {{< figure src="fig3-rudolph.svg" alt="Four slice-sampling chains in Two Villages, each staying in the village it started in" caption="**Figure 3.** Four slice sleighs in Two Villages (same scattered starts as the scoreboard). Three settle in the 30% village and one in the 70% village, and none of them ever leaves. Every sleigh is internally happy, but they disagree with each other, so R̂ = 4.6 gives a bright red nose." >}}
@@ -215,10 +213,9 @@ Every other Santa so far has needed a step size, a grid or a warm-up that you ha
 
 Reach for slice sampling when:
 
-- You have a few awkward parameters and don't want to tune anything. It's a great default component: Metropolis-within-Gibbs with a slice step instead of a random walk, so there's no step size to babysit.
+- You have a few awkward parameters and don't want to tune anything. It's a great default component as there's no step size to babysit.
 - Parameters have hard boundaries. Reporting probabilities (0 to 1), overdispersion parameters and variances (above 0) are everywhere in infectious disease models. A slice sampler handles the boundary by just returning `-Inf`, with no transformations or rejections near the edge.
 - The posterior changes scale from place to place, like the candy cane, or the skewed, zero-hugging posteriors of variance parameters in hierarchical models. Slice moves resize themselves as they go.
-- You're using JAGS or NIMBLE, in which case you probably already are.
 
 Look elsewhere when:
 
@@ -227,7 +224,7 @@ Look elsewhere when:
 - Each model run is very expensive. Slice never wastes a move, but it pays several runs for each one. A well-tuned walker can be cheaper, as the home town shows.
 - The posterior has separate modes. Stepping out stops at the first gap.
 
-Four Santas in, the Long Lane still makes everyone apart from Day 2's crawl, and Two Villages hasn't been cracked. Tomorrow's door... no peeking.
+Four Santas in, the Long Lane still makes everyone apart from Day 2's crawl, and Two Villages hasn't been cracked.....
 
 {{< mcmc-end >}}
 
