@@ -1,7 +1,7 @@
 ---
 title: "Day 5: MALA (Langevin)"
 subtitle: "💍💍💍💍💍 · Santa feels which way is uphill before he hops"
-summary: "Day 5 of 12: the Metropolis-adjusted Langevin algorithm, the first Santa with batteries, and why gradients matter far more in 200 dimensions than in two."
+summary: "Day 5 of 12: the Metropolis-adjusted Langevin algorithm, the first Santa with batteries, and why gradients matter far more in 20 dimensions than in two."
 authors:
 - admin
 tags:
@@ -19,21 +19,19 @@ math: true
 
 *On the fifth day of Christmas, my sampler gave to me: a Santa who leans uphill, a Santa who paces out the street, a Santa on one street at a time, a Santa who learns as he flies, and a Santa hopping house to house.*
 
-Every Santa so far has been flying blind. They could ask one question of any house, "how many good children live here?", and nothing else. [Day 1's Santa](/post/mcmc01-random-walk-metropolis/) hopped in a random direction and hoped. [Yesterday's](/post/mcmc04-slice-sampling/) was cleverer about how far to go, but still had no idea which way the good neighbourhoods lay until he'd knocked on a few doors.
+Every Santa so far has asked one question, "how many good children live here?", and nothing else. [Day 1's Santa](/post/mcmc01-random-walk-metropolis/) hopped in a random direction and hoped for the best. [Yesterday's](/post/mcmc04-slice-sampling/) was cleverer about how far to go, but still had no idea which way the good neighbourhoods lay until he'd knocked on a few doors.
 
-Today's Santa has batteries in. Standing on any roof, he can feel which way the town slopes, which way the houses get better and how steeply. So before he hops, he leans uphill. His hops land in better places and more of them pass the list check, which makes a big difference once the town is large enough.
+Today's Santa has batteries! Standing on any roof, he figures out in which direction the houses get better and how steeply. Therefore, his hops land in better places and more of them pass the list check, which makes a big difference once the town is large enough.
 
 {{< mcmc-gift to="anyone whose model has more than a handful of parameters and can supply a gradient" from="Besag (1994); Roberts & Tweedie (1996), after Langevin's physics (1908)" inside="Day 1's hop, leaned uphill first, with the list check corrected for the lean" batteries="Yes: the gradient of the log posterior" assembly="One step size, and it matters: aim for about 57% acceptance" >}}
 
-{{< mcmc-section tag="Motivation" title="Stop guessing the direction" teaser="A random hop in 200 dimensions is almost always downhill." open="true" >}}
+{{< mcmc-section tag="Motivation" title="Stop guessing the direction" teaser="A random hop in 20 dimensions is almost always downhill." open="true" >}}
 
-In the home town, a random hop is a reasonable bet. There are only two directions to get wrong, and a reasonable step lands in a good house about a third of the time.
+In the home town posterior, a random hop is a reasonable bet. There are only two directions to get wrong, and a reasonable step lands in a good house about a third of the time.
 
-Now imagine a real transmission model: age-structured contact rates, reporting probabilities, seasonal forcing, a waning-immunity rate or two. Fifty parameters is common enough. Around any good house in a 50-dimensional town, almost every direction leads downhill, because to stay uphill you have to get all 50 coordinates roughly right at once. Day 1's Santa has to cope by taking smaller and smaller hops: his step size shrinks like $1/\sqrt{d}$, and the number of hops he needs to cross town grows like $d$.
+Now imagine a real transmission model: age-structured contact rates, reporting probabilities, seasonal forcing, a waning-immunity rate or two. You can be fitting over twenty parameters! Around any good house in a 20-dimensional town, almost every direction leads downhill, because to stay uphill you have to get all 20 coordinates roughly uphill at once. Day 1's Metropolis-Hastings Santa coped by taking smaller and smaller hops: his step size shrinks like $1/\sqrt{d}$, and the number of hops he needs to cross town grows like $d$.
 
-The posterior's gradient, $\nabla \log \pi(\theta)$, is exactly the missing information: at every house it points in the direction where the good children get more numerous fastest. If we know it, we can stop guessing.
-
-For the SIR model that means knowing how the fit to the boarding-school data changes as you nudge $\beta$ or $\gamma$. Here it comes from the **sensitivity equations**, the ODE solved alongside its own derivatives. In bigger models it usually comes from automatic differentiation.
+To overcome this issue we use the posterior's gradient, $\nabla \log \pi(\theta)$: at every house it points in the direction where the good children get more numerous fastest. For the SIR model that means knowing how the fit to the boarding-school data changes as you nudge $\beta$ or $\gamma$. Here it comes from the **sensitivity equations**, the ODE solved alongside its own derivatives. In bigger models it usually comes from automatic differentiation.
 
 {{< mcmc-end >}}
 
@@ -67,8 +65,8 @@ There's one step size to tune, and like Day 1's it matters. The theory (Roberts 
 
 Things to try:
 
-1. **Press Play in the home town.** The gold arrow is Santa's lean, and the dashed circle is where his next hop can land. Wherever he is, the arrow points roughly at the middle of town, and the further out he is, the longer it gets. Acceptance settles near 0.57.
-2. **"Batteries out".** Same step size, no lean: this is Day 1's Santa. Acceptance goes down, and watch the "min ESS" readout drop. Per iteration, the leaning Santa gets nearly four times as many effective draws. Per model run it's about twice as many, because the gradient isn't free.
+1. **Press Play in the home town.** The gold arrow is Santa's gradient, and the dashed circle is where his next hop can land. Wherever he is, the arrow points roughly at the middle of town, and the further out he is, the longer it gets. Acceptance settles near 0.57.
+2. **"Batteries out".** Same step size, no gradient: this is Day 1's Santa. Acceptance goes down, and watch the "min ESS" readout drop. Per iteration, the leaning Santa gets nearly four times as many effective draws. Per model run it's about twice as many, because the gradient isn't free.
 3. **"Leaning too hard (ε = 0.1)".** Now the lean is so strong that it throws Santa right past the middle of town and out the other side. The acceptance rate drops to about 12%, although a Day 1 Santa with that step would be fine. MALA's step size has a cliff edge, and the tuned value (0.062) is close to it.
 4. **"Start on the cliff edge".** This is Day 1's starting house, out on the steep edge of town. The slope there is so steep (the gradient is about 850) that the lean flings Santa clean off the map. Every hop is refused, and he never moves. Pull the batteries out and he walks home without fuss.
 5. **"The Long Lane".** One step size for both directions, and the narrow direction sets it. Santa inches along the ridge.
@@ -196,7 +194,7 @@ Remember that this is a two-parameter scoreboard, the town where batteries help 
 
 Reach for MALA when:
 
-- You have a lot of continuous parameters and cheap gradients. That means ODE models written in an autodiff framework, regression-type models, or spatial and hierarchical models with many random effects. This is where Figure 2 lives.
+- You have a lot of continuous parameters and cheap gradients. That means ODE models written in an autodiff framework, regression-type models, or spatial and hierarchical models with many random effects. 
 - The posterior is smooth and roughly bell-shaped, at least after a sensible reparameterisation (log rates, logit probabilities).
 - Data sets are huge. Langevin dynamics with noisy gradients from subsets of the data (stochastic gradient Langevin dynamics, Welling & Teh 2011) is how Bayesian ideas get applied to very large models.
 
@@ -204,11 +202,11 @@ Look elsewhere when:
 
 - There's no gradient. Discrete parameters (numbers of cases, change points), stochastic simulators that you can run but not differentiate, and black-box legacy code all leave Santa with no batteries.
 - You only have two or three parameters. Day 1 or Day 2 will be nearly as good and much less fuss.
-- Curvature changes a lot across the posterior, as in funnels in hierarchical models and the candy cane's arms. One step size can't suit everywhere.
-- The starting point might be awful. Run an optimiser first.
-- There are separate modes. The gradient is purely local.
+- Curvature changes a lot across the posterior, as in funnels in hierarchical models and the candy cane's arms.
+- The starting point is really bad. Run an optimiser first.
+- There are separate modes, as the gradient is purely local.
 
-Today's Santa uses his batteries for one small lean before each hop, then forgets everything and starts again. That seems a waste of good batteries... Tomorrow's door: no peeking.
+Today's Santa uses his batteries for one small lean before each hop, then forgets everything and starts again. That seems a waste of good batteries…
 
 {{< mcmc-end >}}
 
