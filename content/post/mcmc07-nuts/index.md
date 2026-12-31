@@ -19,9 +19,9 @@ math: true
 
 *On the seventh day of Christmas, my sampler gave to me: a Santa who knows when to stop, a Santa who glides on momentum, a Santa who leans uphill, a Santa who paces out the street, a Santa on one street at a time, a Santa who learns as he flies, and a Santa hopping house to house.*
 
-[Yesterday's Santa](/post/mcmc06-hmc/) glided beautifully, but only if somebody told him when to stop. Too few steps and he was back to hopping; too many and he looped round the town and came home again. The best glide was 2 steps in one town and 20 in the next, and every sleigh on the scoreboard needed nine pilot runs to find it.
+[Yesterday's Santa](/post/mcmc06-hmc/) glided fabulously, but only if somebody told him when to stop. Too few steps and he was back to hopping; too many and he looped round the town and came home again. The best glide was 2 steps in one town and 20 in the next, and every sleigh on the scoreboard needed nine pilot runs to find it.
 
-Today's Santa decides for himself. He glides, keeps an eye on both ends of his path, and stops the moment they start heading back towards each other. Then he picks somewhere along the path to land. Nobody has to tell him $L$.
+Today's Santa decides for himself using a clever trick. He glides, keeps an eye on both ends of his path, and stops the moment they start heading back towards each other. Then he picks somewhere along the path to land. Nobody has to tell him when to stop a priori.
 
 {{< mcmc-gift to="anyone who wants yesterday's Santa without the guesswork, which is nearly everyone fitting a model in Stan or PyMC" from="Hoffman & Gelman (2014)" inside="Yesterday's push and glide, doubled until it makes a U-turn, then a random landing point on the path" batteries="Yes: one gradient per step of the glide" assembly="One setting, the step size, and Stan tunes even that during warm-up" >}}
 
@@ -29,7 +29,7 @@ Today's Santa decides for himself. He glides, keeps an eye on both ends of his p
 
 A glide that's too short wastes the momentum: Santa barely moves, and we're back to a random walk. A glide that's too long wastes the gradients: Santa swings out, turns round and glides home again. The best glide goes about as far as it can before it starts coming back.
 
-The trouble is that "as far as it can" depends on the town. In the small, round home town it's 2 steps. Round the Wreath it's 20. It depends on where you are, too. On Candy Cane Lane a glide through the fat bottom of the cane has room to run, but up in the narrow arms it turns round almost immediately. A fixed $L$ is a compromise everywhere.
+The trouble is that "as far as it can" depends on the town. In the small, round home town it's 2 steps. Round the Wreath it's 20. It depends on where you are, too. On Candy Cane Lane a glide through the fat bottom of the cane has room to run, but up in the narrow arms it turns round almost immediately. 
 
 So instead of fixing $L$, let each glide decide for itself when it has started to come back.
 
@@ -40,10 +40,10 @@ So instead of fixing $L$, let each glide decide for itself when it has started t
 The No-U-Turn Sampler (Hoffman & Gelman 2014) keeps yesterday's push and leapfrog steps, but builds the glide in rounds:
 
 1. Push: draw a fresh momentum $p \sim N(0, I)$, as yesterday.
-2. Double, in a random direction. Toss a coin for forwards or backwards in time, then extend the path from that end by 1 step, then 2, then 4, then 8, and so on. Gliding backwards is just running the leapfrog steps with $-\varepsilon$.
+2. Toss a coin for forwards or backwards in time, then extend the path from that end by 1 step, then 2, then 4, then 8, and so on. Gliding backwards is just running the leapfrog steps with $-\varepsilon$.
 3. Watch for a U-turn. After each round, look at the two ends of the path, $\theta^-$ and $\theta^+$, and their momenta. If either end is moving back towards the other,
 $$(\theta^+ - \theta^-)\cdot p^- < 0 \quad\text{or}\quad (\theta^+ - \theta^-)\cdot p^+ < 0,$$
-then carrying on would only bring the ends closer together, so stop. (The same check is also made inside every sub-path, so a U-turn halfway through a round is caught too.)
+then carrying on would only bring the ends closer together, so stop.
 4. Pick a landing point on the path, favouring the newest half, and only ever choosing points whose energy is close enough to the start's.
 
 {{< figure src="fig1-doubling.svg" alt="A NUTS glide in the home town, built in four rounds of 1, 2, 4 and 8 steps going backwards and forwards, curving round the middle of town; Santa lands at one point on it" caption="**Figure 1.** One move. Four rounds of doubling, in random directions (1, 2, 4 and 8 steps), build a path that curves right round the middle of town. When its two ends start to head back towards each other, the doubling stops and Santa lands somewhere on the path." >}}
